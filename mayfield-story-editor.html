@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mayfield Hall · Backstory booklet</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #f3ede3; color: #30241f; font: 17px Georgia, serif }
+main { max-width: 1000px; margin: auto; padding: 24px }
+.admin { display: grid; gap: 10px; margin-bottom: 24px }
+input, textarea, select, button { font: inherit; padding: 8px; max-width: 100% }
+textarea { width: 100%; min-height: 8em }
+button { background: #532d38; color: white; border: 0; cursor: pointer }
+.sheet { display: grid; grid-template-columns: repeat(4,1fr); grid-template-rows: repeat(2,1fr); aspect-ratio: 10.5/8; background: white; position: relative }
+article { padding: 8%; border: 1px dotted #aaa; overflow-wrap: anywhere }
+article:nth-child(-n+4) { transform: rotate(180deg) }
+article h2 { margin: 0 0 .5em; font-size: 1.1em }
+article p { margin: 0; line-height: 1.3; white-space: pre-wrap }
+.slit { position: absolute; top: 50%; left: 25%; width: 50%; border-top: 1px solid #444 }
+@media screen and (max-width: 650px) {
+ .sheet { display: block; aspect-ratio: auto }
+ article:nth-child(-n+4) { transform: none }
+ .slit { display: none }
+}
+@page { size: letter landscape; margin: .25in }
+@media print {
+ body { background: white }
+ main { margin: 0; padding: 0; max-width: none }
+ .admin { display: none }
+ .sheet { width: 10.5in; height: 7.95in; font-size: 11pt; break-inside: avoid }
+}
+</style>
+<main>
+<section class="admin">
+<h1>Backstory &amp; World · Admin</h1>
+<label>Page <select id="page"></select></label>
+<label>Heading <input id="heading"></label>
+<label>Story text <textarea id="story"></textarea></label>
+<div><button id="save">Save edits</button> <button id="print">Print / Save as PDF</button></div>
+<output id="status" aria-live="polite"></output>
+</section>
+<section class="sheet" id="sheet" aria-label="Print preview"></section>
+</main>
+<script>
+const defaults = [
+  ["The Queen’s Favor", "A Longest Night tale from Mayfield Hall\n\nWhen the candles are lit on the Longest Night, Queen Roxy opens the royal post. By dawn, one courier will have earned her favor for a full year."],
+  ["The Queen’s Proclamation", "“Whoever delivers the most letters to me this night shall have my favor for a full year, from this Longest Night to the next.” Roxy receives the letters herself and marks each delivery in the royal ledger. Kitchen deliveries do not count, a provision Louie takes personally."],
+  ["The Prince and the Advisor", "Prince Louie carries court notices. When Asher or either Kahres brings an urgent dispatch, Louie drops his own notice to clear their way. Asher keeps the dispatch routes moving by exchanging one courier’s assignment with another’s."],
+  ["The Kahres", "Caralena and Charlie run the dispatch desk. If a courier is carrying a spoiled letter or has taken a wrong turn, the Kahres can recall the letter and issue a fresh one. They keep one sealed envelope in reserve in case the dispatch tray runs dry."],
+  ["The Mayfields", "Chris and Julina keep the hearth room open as a courier sanctuary. A runner who checks in gets time to warm up, dry their envelope, and catch their breath. Rival couriers have to wait until that runner returns to the route."],
+  ["The Kiers and the Kids", "Jacob and Vicky settle disputed dispatches by weighing their seals on the old brass scales. The weaker claim is turned away. Nathan and Nova keep the mail register. When they investigate a delivery, they may inspect one envelope in private."],
+  ["The Five Pastimes", "Gaming, Books, Thrifting, Pokemon, and Crafting each staff a checkpoint. Their volunteers try to name the rank of a courier’s dispatch. A correct call exposes the route and sends that courier back to the hall to wait for the next delivery."],
+  ["From Night to Night", "At the last bell, Roxy counts the letters in the ledger and names her favored courier. For a full year that person has a place at her table and the right to bring a petition straight to her. When the next Longest Night comes, Roxy lights the candles and opens a fresh ledger."]
+];
+const key = "mayfield-hall-booklet-v1";
+let pages = defaults.map(pair => [...pair]);
+const page = document.querySelector("#page");
+const heading = document.querySelector("#heading");
+const story = document.querySelector("#story");
+const status = document.querySelector("#status");
+const sheet = document.querySelector("#sheet");
+try {
+  const saved = JSON.parse(localStorage.getItem(key));
+  if (Array.isArray(saved) && saved.length === 8 &&
+      saved.every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(text => typeof text === "string"))) {
+    pages = saved;
+  }
+} catch {
+  status.textContent = "Saved edits could not be loaded in this browser.";
+}
+const order = [4, 3, 2, 1, 5, 6, 7, 0];
+function preview() {
+  sheet.replaceChildren(...order.map(index => {
+    const panel = document.createElement("article");
+    const title = document.createElement("h2");
+    const copy = document.createElement("p");
+    [title.textContent, copy.textContent] = pages[index];
+    panel.append(title, copy);
+    return panel;
+  }));
+  const slit = document.createElement("div");
+  slit.className = "slit";
+  sheet.append(slit);
+}
+function loadPage() {
+  [heading.value, story.value] = pages[Number(page.value)];
+}
+pages.forEach((_, index) => page.add(new Option(index === 0 ? "1 · Cover" : String(index + 1), index)));
+page.addEventListener("change", loadPage);
+function update() {
+  pages[Number(page.value)] = [heading.value, story.value];
+  status.textContent = "Unsaved edits";
+  preview();
+}
+heading.addEventListener("input", update);
+story.addEventListener("input", update);
+document.querySelector("#save").addEventListener("click", () => {
+  try {
+    localStorage.setItem(key, JSON.stringify(pages));
+    status.textContent = "Saved in this browser.";
+  } catch {
+    status.textContent = "This browser could not save edits. Print or save a PDF before closing.";
+  }
+});
+document.querySelector("#print").addEventListener("click", () => window.print());
+loadPage();
+preview();
+</script>
+</html>
