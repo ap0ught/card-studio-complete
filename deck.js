@@ -7,7 +7,7 @@ const initial = [
   [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Other players’ card effects can’t affect you until the start of your next turn."],
   [3,"Kiers","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in."],
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
-  [1,"Pastimes","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round."]
+  [1,"Past times","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round."]
 ];
 const storyKey = "mayfield-hall-booklet-v1";
 let gameTitle = "";
@@ -422,11 +422,20 @@ function renderTemplates() {
     return button;
   }));
 }
+function templateHeading(group) {
+  const name=group.type.trim() || (group.cards.length===1 ? group.cards[0].name.trim() : "");
+  return name ? name+" template" : "Template "+group.value;
+}
+function updateDefaultTypeSpelling(groups) {
+  const group=groups.find(entry=>entry.value===1);
+  if(group?.type==="Pastimes") group.type="Past times";
+}
 function renderEditor() {
   renderTemplates();
   const group = deck[selected];
   const shared = byId("shared");
-  shared.replaceChildren(node("h2","Template "+group.value));
+  const heading=node("h2",templateHeading(group));
+  shared.replaceChildren(heading);
   const previews = [];
   const framePanel=node("details");
   framePanel.append(node("summary","Frame artwork and layout"));
@@ -475,7 +484,8 @@ function renderEditor() {
     ++frameRevision;delete group.frameArtwork;uploadedFrames.delete(group.value);refreshFrame();
   }));
   if (group.cards.length > 1) field(shared,"Type",node("input"),group.type,value => {
-    group.type = value; renderTemplates(); previews.forEach(draw => draw()); save();
+    group.type = value; heading.textContent=templateHeading(group);
+    renderTemplates(); previews.forEach(draw => draw()); save();
   });
   field(shared,"Shared ability",node("textarea"),group.description,value => {
     group.description = value; previews.forEach(draw => draw()); save();
@@ -495,7 +505,8 @@ function renderEditor() {
     loadPhoto(card).then(value => {image=value;draw();}).catch(error => status(error.message));
     panel.append(canvas);
     field(panel,"Card name",node("input"),card.name,value => {
-      card.name = value; renderTemplates(); draw(); save();
+      card.name = value; heading.textContent=templateHeading(group);
+      renderTemplates(); draw(); save();
     });
     const file = node("input");
     file.type = "file";
@@ -753,7 +764,8 @@ byId("restore").onchange=async event => {
     await transact("readwrite",store=>store.put({deck:project.deck,gameTitle:project.gameTitle??"",extras:restoredExtras},"deck"));
     if(project.story===null) localStorage.removeItem(storyKey);
     else localStorage.setItem(storyKey,JSON.stringify(project.story));
-    deck=project.deck; extras=restoredExtras; gameTitle=project.gameTitle??""; byId("gameTitle").value=gameTitle; updateTitle();
+    deck=project.deck; updateDefaultTypeSpelling(deck);
+    extras=restoredExtras; gameTitle=project.gameTitle??""; byId("gameTitle").value=gameTitle; updateTitle();
     photos.clear(); document.querySelector("iframe").src="mayfield-story-editor.html";
     await loadUploadedFrames();
     await show(active); status("Project restored.");
@@ -790,6 +802,7 @@ async function initialize() {
       ({deck,gameTitle}=saved);
       if(validExtras(saved.extras)) extras=migrateCarolers(saved.extras);
     }
+    updateDefaultTypeSpelling(deck);
     for (const group of deck) group.cards.forEach((card,index) => {
       if (!card.photo) card.photo=defaultPhoto(group.value,index);
     });
