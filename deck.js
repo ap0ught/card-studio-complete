@@ -183,6 +183,20 @@ function curvedName(ctx, name, color) {
     ctx.restore();
   });
 }
+function paintRank(ctx,value,color) {
+  ctx.save();
+  const text=String(value);
+  ctx.font='700 84px "Card Display", Georgia, serif';
+  ctx.textAlign="left";
+  ctx.textBaseline="alphabetic";
+  ctx.fillStyle=color;
+  const metrics=ctx.measureText(text);
+  // Center the visible glyph, including any part below the baseline.
+  const x=99+(metrics.actualBoundingBoxLeft-metrics.actualBoundingBoxRight)/2;
+  const y=111+(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2;
+  ctx.fillText(text,x,y);
+  ctx.restore();
+}
 function description(ctx, value) {
   let lines, size = 35;
   do {
@@ -235,7 +249,7 @@ function paint(ctx,group,card,image) {
     ctx.shadowOffsetY = 2;
   }
   const ink=frame ? "#fff4d5" : "#482e26";
-  centered(ctx,String(group.value),141,84,95,ink,99);
+  paintRank(ctx,group.value,ink);
   if (showType && group.type) centered(ctx,group.type.toUpperCase(),76,28,230,ink);
   if (frame) curvedName(ctx,card.name,ink);
   else centered(ctx,card.name.toUpperCase(),141,51,300,ink);
@@ -586,12 +600,59 @@ function marks(ctx,x,y) {
   }
   ctx.strokeStyle="#362a27"; ctx.lineWidth=2; ctx.stroke();
 }
+function sheetJpeg(canvas) {
+  return new Promise((resolve,reject)=>{
+    canvas.toBlob(blob=>blob ? resolve(blob) : reject(new Error("A print sheet could not be encoded.")),"image/jpeg",.96);
+  });
+}
+const crcTable=Uint32Array.from({length:256},(_,value)=>{
+  for(let bit=0;bit<8;bit++) value=(value>>>1)^((value&1)?0xedb88320:0);
+  return value>>>0;
+});
+async function zipSheets(sheets) {
+  // JPEGs are already compressed. Store them as standard ZIP entries.
+  const local=[], directory=[];
+  const encoder=new TextEncoder();
+  let offset=0, directorySize=0;
+  for(const {name,canvas} of sheets) {
+    const jpeg=await sheetJpeg(canvas);
+    const bytes=new Uint8Array(await jpeg.arrayBuffer());
+    const filename=encoder.encode(name);
+    let crc=0xffffffff;
+    for(const byte of bytes) crc=(crc>>>8)^crcTable[(crc^byte)&255];
+    crc=(crc^0xffffffff)>>>0;
+    const header=new DataView(new ArrayBuffer(30));
+    header.setUint32(0,0x04034b50,true);
+    header.setUint16(4,20,true);
+    header.setUint16(12,33,true);
+    header.setUint32(14,crc,true);
+    header.setUint32(18,bytes.length,true);
+    header.setUint32(22,bytes.length,true);
+    header.setUint16(26,filename.length,true);
+    const record=new DataView(new ArrayBuffer(46));
+    record.setUint32(0,0x02014b50,true);
+    record.setUint16(4,20,true);
+    new Uint8Array(record.buffer,6,26).set(new Uint8Array(header.buffer,4,26));
+    record.setUint32(42,offset,true);
+    local.push(header.buffer,filename,jpeg);
+    directory.push(record.buffer,filename);
+    offset+=30+filename.length+bytes.length;
+    directorySize+=46+filename.length;
+  }
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,sheets.length,true);
+  end.setUint16(10,sheets.length,true);
+  end.setUint32(12,directorySize,true);
+  end.setUint32(16,offset,true);
+  return new Blob([...local,...directory,end.buffer],{type:"application/zip"});
+}
 async function renderExports() {
   const holder = byId("exports");
   holder.replaceChildren();
   const entries = deck.flatMap(group => group.cards.map(card => ({group,card})));
   entries.push(...extras.map((extra,index)=>({extra,extraIndex:index})));
-  const figures = [];
+  const figures = [], sheets=[];
   for (let start=0; start<entries.length; start+=6) {
     const canvas=node("canvas"); canvas.width=3000; canvas.height=2400;
     const ctx=canvas.getContext("2d");
@@ -611,13 +672,25 @@ async function renderExports() {
       marks(ctx,x,y);
     }));
     const label="fronts-"+(1+start/6);
+    const name="mayfield-"+label+".jpg";
+    sheets.push({name,canvas});
     const figure=node("figure");
     figure.append(canvas,node("figcaption",label),action("Download JPEG",() => {
-      canvas.toBlob(blob => { if(blob) download(blob,"mayfield-"+label+".jpg"); },"image/jpeg",.96);
+      sheetJpeg(canvas).then(blob=>download(blob,name)).catch(error=>status(error.message));
     }));
     figures.push(figure);
   }
-  holder.replaceChildren(...figures);
+  const downloadAll=action("Download all sheets (.zip)",async ()=>{
+    downloadAll.disabled=true;
+    downloadAll.textContent="Preparing ZIP…";
+    try { download(await zipSheets(sheets),"mayfield-photo-sheets.zip"); }
+    catch(error) { status(error.message); }
+    finally { downloadAll.disabled=false;downloadAll.textContent="Download all sheets (.zip)"; }
+  });
+  const toolbar=node("div");
+  toolbar.style.flexBasis="100%";
+  toolbar.append(downloadAll);
+  holder.replaceChildren(toolbar,...figures);
 }
 function guidePage(title,...contents) {
   const page=node("article"); page.className="guidePage";
