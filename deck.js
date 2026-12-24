@@ -433,15 +433,18 @@ function paintCheatSheet(ctx,extra) {
     ctx.beginPath();ctx.arc(96,y,24,0,Math.PI*2);ctx.fill();ctx.stroke();
     centered(ctx,String(group.value),y+9,30,38,"#fff4d5",96);
     centered(ctx,label,y+7,26,118,"#32211b",204);
-    ctx.fillStyle="#32211b";ctx.textAlign="left";ctx.textBaseline="middle";
+    ctx.fillStyle="#32211b";ctx.textAlign="center";ctx.textBaseline="middle";
     const names=group.cards.map(card=>card.name);
-    const columns=names.length>3 ? 2 : 1;
-    const rows=Math.ceil(names.length/columns);
-    ctx.font='400 23px "Card Text", Arial, sans-serif';
-    names.forEach((name,i)=>{
-      const column=Math.floor(i/rows), row=i%rows;
-      ctx.fillText(name,282+column*119,y+(row-(rows-1)/2)*25,columns===1?231:111);
-    });
+    const lines=[];
+    for(let i=0;i<names.length;i+=2)lines.push(names.slice(i,i+2).join(" · "));
+    let size=29;
+    do {
+      ctx.font=`400 ${size}px "Card Text", Arial, sans-serif`;
+      if(lines.every(line=>ctx.measureText(line).width<=239) || size<=18)break;
+      size--;
+    } while(true);
+    const leading=size+1;
+    lines.forEach((line,index)=>ctx.fillText(line,398.5,y+(index-(lines.length-1)/2)*leading,239));
     ctx.textBaseline="alphabetic";
     envelopes(ctx,group.cards.length,611,y);
     if(index<deck.length-1) {
