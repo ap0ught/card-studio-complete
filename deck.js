@@ -743,8 +743,10 @@ async function zipSheets(sheets) {
   const local=[], directory=[];
   const encoder=new TextEncoder();
   let offset=0, directorySize=0;
-  for(const {name,canvas} of sheets) {
-    const jpeg=await sheetJpeg(canvas);
+  for(const sheet of sheets) {
+    const {name}=sheet;
+    await afterPaint();
+    const jpeg=await sheetJpeg(await renderSheet(sheet.entries,3000));
     const bytes=new Uint8Array(await jpeg.arrayBuffer());
     const filename=encoder.encode(name);
     let crc=0xffffffff;
@@ -776,21 +778,17 @@ async function zipSheets(sheets) {
   end.setUint32(16,offset,true);
   return new Blob([...local,...directory,end.buffer],{type:"application/zip"});
 }
-async function renderExports() {
-  const holder = byId("exports");
-  holder.replaceChildren();
-  const entries = deck.flatMap(group => group.cards.map(card => ({group,card})));
-  entries.push(...extras.map((extra,index)=>({
-    extra:index>=2 && index<=5 ? extras[2] : extra,
-    extraIndex:index
-  })));
-  const figures = [], sheets=[];
-  for (let start=0; start<entries.length; start+=6) {
-    const canvas=node("canvas"); canvas.width=3000; canvas.height=2400;
+function afterPaint() {
+  return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+}
+async function renderSheet(entries,width,canvas=node("canvas")) {
+    const images=await Promise.all(entries.map(({extra,card})=>loadPhoto(extra || card)));
+    canvas.width=width;canvas.height=width*4/5;
     const ctx=canvas.getContext("2d");
+    ctx.scale(width/3000,width/3000);
     ctx.fillStyle="#fff"; ctx.fillRect(0,0,3000,2400);
-    await Promise.all(entries.slice(start,start+6).map(async ({group,card,extra,extraIndex},index) => {
-      const image=await loadPhoto(extra || card);
+    entries.forEach(({group,card,extra,extraIndex},index)=>{
+      const image=images[index];
       const x=315+(index%3)*810, y=120+Math.floor(index/3)*1110;
       ctx.save(); ctx.translate(x,y);
       ctx.beginPath();ctx.rect(0,0,750,1050);ctx.clip();
@@ -803,13 +801,36 @@ async function renderExports() {
       else paint(ctx,group,card,image);
       ctx.restore();
       marks(ctx,x,y);
-    }));
+    });
+    return canvas;
+}
+let photoRenderVersion=0;
+async function renderExports() {
+  const version=++photoRenderVersion;
+  const holder=byId("exports");
+  const entries=deck.flatMap(group=>group.cards.map(card=>({group,card})));
+  entries.push(...extras.map((extra,index)=>({
+    extra:index>=2 && index<=5 ? extras[2] : extra,
+    extraIndex:index
+  })));
+  const figures=[], sheets=[];
+  for(let start=0;start<entries.length;start+=6){
     const label="fronts-"+(1+start/6);
     const name="mayfield-"+label+".jpg";
-    sheets.push({name,canvas});
+    const preview=node("canvas");
+    preview.width=480;preview.height=384;
+    preview.setAttribute("aria-label","Preview of "+label);
+    const sheet={name,entries:entries.slice(start,start+6),preview};
+    sheets.push(sheet);
     const figure=node("figure");
-    figure.append(canvas,node("figcaption",label),action("Download JPEG",() => {
-      sheetJpeg(canvas).then(blob=>download(blob,name)).catch(error=>status(error.message));
+    figure.append(preview,node("figcaption",label),action("Download JPEG",async event=>{
+      const button=event.currentTarget;
+      button.disabled=true;button.textContent="Preparing JPEG…";
+      try {
+        await afterPaint();
+        download(await sheetJpeg(await renderSheet(sheet.entries,3000)),name);
+      } catch(error) { status(error.message); }
+      finally {button.disabled=false;button.textContent="Download JPEG";}
     }));
     figures.push(figure);
   }
@@ -824,6 +845,11 @@ async function renderExports() {
   toolbar.style.flexBasis="100%";
   toolbar.append(downloadAll);
   holder.replaceChildren(toolbar,...figures);
+  for(const sheet of sheets){
+    await afterPaint();
+    if(version!==photoRenderVersion || active!=="print")return;
+    await renderSheet(sheet.entries,480,sheet.preview);
+  }
 }
 function guidePage(title,...contents) {
   const page=node("article"); page.className="guidePage";
