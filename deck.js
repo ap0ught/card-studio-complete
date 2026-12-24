@@ -186,6 +186,29 @@ function paintRank(ctx,value,color) {
   ctx.fillText(text,x,y);
   ctx.restore();
 }
+function resolveDeckReferences(text) {
+  return text.replace(/\{\{(type|card):([1-8])(?::([1-5]))?\}\}/g,(match,kind,value,index)=>{
+    const group=deck.find(item=>item.value===Number(value));
+    if(!group)return match;
+    if(kind==="type" && !index){
+      return group.type.trim() || (group.cards.length===1 ? group.cards[0].name.trim() : "") || "rank-"+value;
+    }
+    if(kind==="card"){
+      const card=group.cards[Number(index||1)-1];
+      return card?.name.trim() || "a rank-"+value+" card";
+    }
+    return match;
+  });
+}
+function abilityText(group) {
+  let text=group.description;
+  // Recognize the original references in existing projects and backups.
+  if(group.value===7) text=text.replace(/\b(Louie|Asher|Kahres?)\b/g,name=>({
+    Louie:"{{card:7}}",Asher:"{{card:6}}",Kahre:"{{type:5}}",Kahres:"{{type:5}}"
+  })[name]);
+  if(group.value===8 || group.value===5) text=text.replace(/\bRoxy\b/g,"{{card:8}}");
+  return resolveDeckReferences(text);
+}
 function description(ctx, value) {
   let lines, size = 35;
   do {
@@ -244,7 +267,7 @@ function paint(ctx,group,card,image) {
   else centered(ctx,card.name.toUpperCase(),141,51,300,ink);
   ctx.restore();
   envelopes(ctx, group.cards.length, 375, 999, group.color);
-  description(ctx,group.description);
+  description(ctx,abilityText(group));
 }
 function envelopes(ctx,count,x,y,ink="#722c36") {
   ctx.save();
@@ -508,6 +531,7 @@ function renderEditor() {
   field(shared,"Shared ability",node("textarea"),group.description,value => {
     group.description = value; previews.forEach(draw => draw()); save();
   });
+  shared.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2. Card slots are numbered from 1."));
   field(shared,"Role title (Card Guide only)",node("input"),group.title,value => {
     group.title = value; save();
   });
@@ -524,7 +548,7 @@ function renderEditor() {
     panel.append(canvas);
     field(panel,"Card name",node("input"),card.name,value => {
       card.name = value; heading.textContent=templateHeading(group);
-      renderTemplates(); draw(); save();
+      renderTemplates(); previews.forEach(redraw=>redraw()); save();
     });
     const file = node("input");
     file.type = "file";
@@ -715,7 +739,7 @@ async function renderGuide() {
       figure.append(canvas,node("figcaption",card.name)); roster.append(figure);
     }
     return [node("h2",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title),
-      node("p",group.description),roster];
+      node("p",abilityText(group)),roster];
   }));
   const setup="Set aside one card face down as the reserve. With two players, set three additional cards aside face up. Deal one card to each player.";
   const turns="Draw one, then play one and resolve its ability. A protected player can’t be chosen by another player’s ability. If no eligible opponent exists for an opponent-only effect, it has no effect.";
@@ -727,7 +751,7 @@ async function renderGuide() {
     guidePage("Values 4–3",...groups[4],...groups[5]),
     guidePage("Values 2–1",...groups[6],...groups[7]),
     guidePage("End of the round",node("p",end),node("p","Take one heart per delivered letter and keep your hearts between rounds. Reach 7 hearts with two players, 5 with three, or 4 with four.")),
-    guidePage("The reserve",node("p","If "+(deck.find(group=>group.value===5).type || "a rank-5 card")+" requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards "+deck[0].cards[0].name+" leaves the round without drawing."))];
+    guidePage("The reserve",node("p",resolveDeckReferences("If the rank-5 ability ({{type:5}}) requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards {{card:8}} leaves the round without drawing.")))];
   byId("guidePreview").replaceChildren(...pages.map(page=>page.cloneNode(true)));
   byId("guidePreview").querySelectorAll("canvas").forEach((canvas,index) => {
     const source=pages.flatMap(page=>[...page.querySelectorAll("canvas")])[index];
