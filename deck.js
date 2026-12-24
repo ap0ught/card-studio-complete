@@ -303,21 +303,29 @@ function paintCheatSheet(ctx,extra) {
   ctx.fillStyle="#172825dc"; ctx.fillRect(51,43,648,91);
   centered(ctx,extra.heading,104,57,630);
   ctx.fillStyle="#f7e8c8"; ctx.fillRect(51,141,648,829);
+  const headings=[["Number",96],["Name",202],["Card Names",399],["Envelopes",606]];
+  ctx.fillStyle="#652832";ctx.fillRect(51,141,648,49);
+  for(const [heading,x] of headings) centered(ctx,heading,174,23,138,"#fff4d5",x);
+  ctx.fillStyle="#c7ac80";
+  for(const x of [139,271,526]) ctx.fillRect(x,190,1,780);
   for(const [index,group] of deck.entries()) {
-    const y=185+index*99;
-    const names=group.cards.map(card=>card.name).join(" · ");
+    const y=238+index*97;
     const label=group.type || group.cards[0].name;
-    centered(ctx,String(group.value),y+12,46,54,"#652832",92);
-    ctx.fillStyle="#32211b"; ctx.textAlign="left";
-    ctx.font='700 33px "Card Display", Georgia, serif';
-    ctx.fillText(label,133,y,364);
-    envelopes(ctx,group.cards.length,605-(group.cards.length-1)*13,y-10);
-    if(group.type) {
-      ctx.font='400 23px "Card Text", Arial, sans-serif';
-      ctx.fillText(names,133,y+29,536);
-    }
+    centered(ctx,String(group.value),y+10,34,68,"#652832",96);
+    centered(ctx,label,y+7,26,118,"#32211b",204);
+    ctx.fillStyle="#32211b";ctx.textAlign="left";ctx.textBaseline="middle";
+    const names=group.cards.map(card=>card.name);
+    const columns=names.length>3 ? 2 : 1;
+    const rows=Math.ceil(names.length/columns);
+    ctx.font='400 23px "Card Text", Arial, sans-serif';
+    names.forEach((name,i)=>{
+      const column=Math.floor(i/rows), row=i%rows;
+      ctx.fillText(name,282+column*119,y+(row-(rows-1)/2)*25,columns===1?231:111);
+    });
+    ctx.textBaseline="alphabetic";
+    envelopes(ctx,group.cards.length,611,y);
     if(index<deck.length-1) {
-      ctx.fillStyle="#c7ac80"; ctx.fillRect(71,y+48,608,1);
+      ctx.fillStyle="#c7ac80"; ctx.fillRect(51,y+49,648,1);
     }
   }
   ctx.fillStyle="#172825dc"; ctx.fillRect(51,975,648,39);
