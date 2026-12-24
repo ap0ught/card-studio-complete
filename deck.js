@@ -201,13 +201,43 @@ function resolveDeckReferences(text) {
   });
 }
 function abilityText(group) {
-  let text=group.description;
+  return resolveRuleText(group,group.description);
+}
+function resolveRuleText(group,value) {
+  let text=value;
   // Recognize the original references in existing projects and backups.
   if(group.value===7) text=text.replace(/\b(Louie|Asher|Kahres?)\b/g,name=>({
     Louie:"{{card:7}}",Asher:"{{card:6}}",Kahre:"{{type:5}}",Kahres:"{{type:5}}"
   })[name]);
   if(group.value===8 || group.value===5) text=text.replace(/\bRoxy\b/g,"{{card:8}}");
   return resolveDeckReferences(text);
+}
+function guideRules(group) {
+  return group.ruleSnippet?.trim() ? resolveRuleText(group,group.ruleSnippet) : abilityText(group);
+}
+const defaultFlavor = {
+  8:"“Whoever delivers the most letters to me this night shall have my favor for a full year, from this Longest Night to the next.” Queen Roxy receives the letters and marks each delivery in the royal ledger. Kitchen deliveries do not count.",
+  7:"Prince Louie carries court notices and makes way for urgent dispatches. He takes the rule about kitchen deliveries personally.",
+  6:"Asher keeps the dispatch routes moving by exchanging one courier’s assignment with another’s.",
+  5:"Caralena and Charlie run the dispatch desk. If a courier takes a wrong turn or carries a spoiled letter, they recall it and issue a fresh one. One sealed envelope stays in reserve.",
+  4:"Christopher and Jolena keep the hearth room open as a courier sanctuary. While a runner warms up and dries their envelope, rival couriers have to wait.",
+  3:"Jacob and Vicky settle disputed dispatches by weighing their seals on the old brass scales. The weaker claim is turned away.",
+  2:"Nathan and Nova keep the mail register. When they investigate a delivery, they may inspect one envelope in private.",
+  1:"Gaming, Books, Thrifting, Pokemon, and Crafting each staff a checkpoint. A correct guess about the rank of a dispatch sends its courier back to the hall to wait for the next delivery."
+};
+function templateStoryPages() {
+  return [[8],[7,6],[5],[4],[3,2],[1]].flatMap((ranks,index)=>{
+    const groups=ranks.map(rank=>deck.find(group=>group.value===rank));
+    if(!groups.some(group=>group.flavorText?.trim()))return [];
+    return [{
+      index:index+1,
+      text:groups.map(group=>resolveDeckReferences(group.flavorText?.trim() || defaultFlavor[group.value])).join("\n\n")
+    }];
+  });
+}
+function syncTemplateStory() {
+  const frame=document.querySelector("#world iframe");
+  frame?.contentWindow?.postMessage({kind:"template-story",pages:templateStoryPages()},location.origin);
 }
 function description(ctx, value) {
   let lines, size = 35;
@@ -532,9 +562,23 @@ function renderEditor() {
     group.description = value; previews.forEach(draw => draw()); save();
   });
   shared.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2. Card slots are numbered from 1."));
-  field(shared,"Role title (Card Guide only)",node("input"),group.title,value => {
+  const rulesPanel=node("details");
+  rulesPanel.append(node("summary","Rules and backstory"));
+  shared.append(rulesPanel);
+  field(rulesPanel,"Role title (Card Guide only)",node("input"),group.title,value => {
     group.title = value; save();
   });
+  const snippet=node("textarea");
+  snippet.placeholder=abilityText(group);
+  field(rulesPanel,"Rules snippet (Card Guide only)",snippet,group.ruleSnippet??"",value=>{
+    group.ruleSnippet=value;save();
+  });
+  const flavor=node("textarea");
+  flavor.placeholder=defaultFlavor[group.value];
+  field(rulesPanel,"Flavor text (Backstory & World)",flavor,group.flavorText??"",value=>{
+    group.flavorText=value;save();syncTemplateStory();
+  });
+  rulesPanel.append(node("small","Leave the rules snippet blank to use the card ability. Leave flavor text blank to use the booklet’s existing copy unless another template on that page supplies flavor text."));
   byId("cards").replaceChildren(...group.cards.map((card,index) => {
     const panel = node("section");
     panel.className = "individual";
@@ -739,7 +783,7 @@ async function renderGuide() {
       figure.append(canvas,node("figcaption",card.name)); roster.append(figure);
     }
     return [node("h2",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title),
-      node("p",abilityText(group)),roster];
+      node("p",guideRules(group)),roster];
   }));
   const setup="Set aside one card face down as the reserve. With two players, set three additional cards aside face up. Deal one card to each player.";
   const turns="Draw one, then play one and resolve its ability. A protected player can’t be chosen by another player’s ability. If no eligible opponent exists for an opponent-only effect, it has no effect.";
@@ -769,6 +813,8 @@ function validProject(project) {
       /^#[0-9a-f]{6}$/i.test(group.color) &&
       (group.frameLayout===undefined || ["auto","type","name"].includes(group.frameLayout)) &&
       (group.frameArtwork===undefined || isFrameUpload(group.frameArtwork)) &&
+      (group.ruleSnippet===undefined || typeof group.ruleSnippet==="string") &&
+      (group.flavorText===undefined || typeof group.flavorText==="string") &&
       Array.isArray(group.cards) && group.cards.length===initial[i][4].length &&
       group.cards.every(card=>typeof card?.name==="string" && typeof card.photo==="string" &&
         (!card.photo || isDefaultPhoto(card.photo) || /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(card.photo)) &&
@@ -822,6 +868,7 @@ async function show(tab) {
   if(tab==="extras") renderExtras();
   if(tab==="print") await renderExports();
   if(tab==="guide") await renderGuide();
+  if(tab==="world") syncTemplateStory();
 }
 byId("printGuide").onclick=async () => { await renderGuide(); window.print(); };
 async function initialize() {
@@ -883,6 +930,8 @@ async function initialize() {
     return row;
   }));
   window.addEventListener("hashchange",openTemplate);
+  document.querySelector("#world iframe").addEventListener("load",syncTemplateStory);
+  syncTemplateStory();
   selectLinkedTemplate();
   document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>show(button.dataset.tab).catch(error=>status(error.message)));
   await show("deck");

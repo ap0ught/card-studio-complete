@@ -54,6 +54,7 @@ const defaults = [
 ];
 const key = "mayfield-hall-booklet-v1";
 let pages = defaults.map(pair => [...pair]);
+const linkedFlavor = new Map();
 const page = document.querySelector("#page");
 const heading = document.querySelector("#heading");
 const story = document.querySelector("#story");
@@ -74,7 +75,8 @@ function preview() {
     const panel = document.createElement("article");
     const title = document.createElement("h2");
     const copy = document.createElement("p");
-    [title.textContent, copy.textContent] = pages[index];
+    title.textContent = pages[index][0];
+    copy.textContent = linkedFlavor.get(index) ?? pages[index][1];
     panel.append(title, copy);
     return panel;
   }));
@@ -83,17 +85,33 @@ function preview() {
   sheet.append(slit);
 }
 function loadPage() {
-  [heading.value, story.value] = pages[Number(page.value)];
+  const index=Number(page.value);
+  heading.value=pages[index][0];
+  story.value=linkedFlavor.get(index) ?? pages[index][1];
+  story.readOnly=linkedFlavor.has(index);
+  story.title=story.readOnly ? "Edit this flavor text in Deck editor → Rules and backstory." : "";
 }
 pages.forEach((_, index) => page.add(new Option(index === 0 ? "1 · Cover" : String(index + 1), index)));
 page.addEventListener("change", loadPage);
 function update() {
-  pages[Number(page.value)] = [heading.value, story.value];
+  const index=Number(page.value);
+  pages[index] = [heading.value, story.readOnly ? pages[index][1] : story.value];
   status.textContent = "Unsaved edits";
   preview();
 }
 heading.addEventListener("input", update);
 story.addEventListener("input", update);
+window.addEventListener("message",event=>{
+  if(event.origin!==location.origin || event.source!==window.parent || event.data?.kind!=="template-story" || !Array.isArray(event.data.pages))return;
+  linkedFlavor.clear();
+  for(const panel of event.data.pages){
+    if(Number.isInteger(panel?.index) && panel.index>=1 && panel.index<=6 && typeof panel.text==="string") {
+      linkedFlavor.set(panel.index,panel.text);
+    }
+  }
+  loadPage();
+  preview();
+});
 document.querySelector("#save").addEventListener("click", () => {
   try {
     localStorage.setItem(key, JSON.stringify(pages));
