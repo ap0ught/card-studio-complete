@@ -22,7 +22,7 @@ When the draw pile runs out, finish the current turn. If more than one courier r
 | 7 | Louie | Louie | Prince |
 | 6 | Asher | Asher | Advisor |
 | 5 | Kahres | Caralena, Charlie | General |
-| 4 | Mayfields | Chris, Julina | Protector |
+| 4 | Mayfield | Christopher, Jolena | Protector |
 | 3 | Kiers | Jacob, Vicky | Judge/Scales |
 | 2 | Kids | Nathan, Nova | Scholar/Teacher |
 | 1 | Pastimes | Gaming, Books, Thrifting, Pokemon, Crafting | Opposer |
@@ -47,7 +47,7 @@ The app resizes replacement images to JPEG before storing them. Portrait storage
 ## Edit and print
 
 1. Set the optional **Game title** and select one of the eight templates. The title appears in the editor and on the Card Guide cover.
-2. All eight templates share the Christmas frame. The number, name and group label are rendered from the editor, and the portrait sits behind the transparent oval. Edit the shared ability or its accent color once for the template. Edit each individual name and upload a photo, then drag and zoom inside the oval. Role titles appear in the Card Guide only.
+2. Under **Frame artwork and layout**, choose **Automatic**, **Type and name**, or **Name only**. Download either built-in Christmas frame to edit it, then upload a 5:7 PNG with a transparent central oval for the selected template. Keep the number, heading, portrait and ability areas aligned with the original. Frame changes apply to all cards of that rank and travel in project backups. Edit each individual name and upload a photo, then drag and zoom inside the oval. Role titles appear in the Card Guide only.
 3. In **Extra cards**, edit the title card, free-form card, four reference cards and two family cards. Each has replaceable artwork and editable text. The title card uses the project title; each cheat sheet automatically lists the current deck.
 4. In **Photo sheets**, download the four card-front JPEGs. Each envelope icon represents one copy of that rank. Keep all eight extras out of the draw deck. Order each sheet as a landscape 8 × 10 print and check the order preview for cropping. Cut out the rectangular fronts along the marks and sleeve them with the artwork facing out.
 4. The two ready-to-print sheets are in `print/`. In **Card Guide**, regenerate the eight-panel rules and roster after edits. In **Backstory & World**, edit the story pages, click **Save edits**, and print that booklet separately. Print each sheet single-sided on landscape US Letter at actual size. Crease the dotted panel boundaries, cut only the solid line spanning the middle two panels, fold lengthwise and push the ends toward the center to open the slit, then wrap the pages around to put the cover in front.

@@ -4,7 +4,7 @@ const initial = [
   [7,"","Prince","Countess / Mrs. Claus",["Louie"],"If your two cards are Louie and either Asher or a Kahres card, play Louie. You may also play Louie voluntarily."],
   [6,"","Advisor","King / Elf",["Asher"],"Trade your remaining hand card with another player’s hand card."],
   [5,"Kahres","General","Prince / Toys",["Caralena","Charlie"],"Choose any player, including yourself. They discard their hand without applying its ability and draw a replacement. If the deck is empty, use the reserve. If they discard Roxy, they are out and do not draw."],
-  [4,"Mayfields","Protector","Handmaid / Snowman",["Chris","Julina"],"Other players’ card effects can’t affect you until the start of your next turn."],
+  [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Other players’ card effects can’t affect you until the start of your next turn."],
   [3,"Kiers","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in."],
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
   [1,"Pastimes","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round."]
@@ -102,6 +102,19 @@ async function cloudPhoto(slot,body) {
   return response;
 }
 let christmasFrame = null;
+let noTypeFrame = null;
+const uploadedFrames = new Map();
+const usesTypeBanner = group => group.frameLayout==="type" ||
+  (group.frameLayout!=="name" && Boolean(group.type));
+const isFrameUpload = value => typeof value==="string" && value.length<=8400000 &&
+  /^data:image\/png;base64,[a-z0-9+/=]+$/i.test(value);
+async function loadUploadedFrames() {
+  uploadedFrames.clear();
+  await Promise.all(deck.filter(group=>group.frameArtwork).map(async group=>{
+    try { uploadedFrames.set(group.value,await loadPhoto({photo:group.frameArtwork})); }
+    catch { status("A custom frame could not be loaded. Its built-in frame will be used."); }
+  }));
+}
 const titleArtwork = "templates/longest-night-cover.jpg";
 const extraDefaults = [
   ["Title card","", "A Longest Night game · 2–4 players",titleArtwork],
@@ -185,13 +198,15 @@ function description(ctx, value) {
   ctx.textBaseline = "alphabetic";
 }
 function paint(ctx,group,card,image) {
+  const showType=usesTypeBanner(group);
+  const frame=uploadedFrames.get(group.value) || (showType ? christmasFrame : noTypeFrame || christmasFrame);
   ctx.fillStyle = "#efe0c6";
   ctx.fillRect(0,0,750,1050);
   if (image) {
     const {width,height,maxX,maxY} = crop(card,image);
     ctx.save();
     ctx.beginPath();
-    if (christmasFrame) ctx.rect(oval.x-oval.rx,oval.y-oval.ry,oval.rx*2,oval.ry*2);
+    if (frame) ctx.rect(oval.x-oval.rx,oval.y-oval.ry,oval.rx*2,oval.ry*2);
     else ctx.ellipse(oval.x,oval.y,oval.rx,oval.ry,0,0,2*Math.PI);
     ctx.clip();
     ctx.drawImage(image,oval.x-width/2+clamp(card.x,maxX)*oval.rx,
@@ -199,22 +214,22 @@ function paint(ctx,group,card,image) {
     ctx.restore();
   }
   else centered(ctx,"Add portrait",490,33,400,"#594633");
-  if (christmasFrame) ctx.drawImage(christmasFrame,0,0,750,1050);
+  if (frame) ctx.drawImage(frame,0,0,750,1050);
   else {
     ctx.strokeStyle = group.color;
     ctx.lineWidth = 9;
     ctx.strokeRect(13,13,724,1024);
   }
   ctx.save();
-  if (christmasFrame) {
+  if (frame) {
     ctx.shadowColor = "#1e0906";
     ctx.shadowBlur = 3;
     ctx.shadowOffsetY = 2;
   }
-  const ink=christmasFrame ? "#fff4d5" : "#482e26";
+  const ink=frame ? "#fff4d5" : "#482e26";
   centered(ctx,String(group.value),141,84,95,ink,99);
-  if (group.type) centered(ctx,group.type.toUpperCase(),76,28,230,ink);
-  if (christmasFrame) curvedName(ctx,card.name,ink);
+  if (showType && group.type) centered(ctx,group.type.toUpperCase(),76,28,230,ink);
+  if (frame) curvedName(ctx,card.name,ink);
   else centered(ctx,card.name.toUpperCase(),141,51,300,ink);
   ctx.restore();
   envelopes(ctx, group.cards.length, 375, 999, group.color);
@@ -355,6 +370,52 @@ function renderEditor() {
   const shared = byId("shared");
   shared.replaceChildren(node("h2","Template "+group.value));
   const previews = [];
+  const framePanel=node("details");
+  framePanel.append(node("summary","Frame artwork and layout"));
+  shared.append(framePanel);
+  const refreshFrame=()=>{previews.forEach(draw=>draw());save();};
+  const layout=node("select");
+  for(const [value,label] of [["auto","Automatic"],["type","Type and name"],["name","Name only"]]){
+    const option=node("option",label);option.value=value;layout.append(option);
+  }
+  field(framePanel,"Card heading layout",layout,group.frameLayout||"auto",value=>{
+    group.frameLayout=value;refreshFrame();
+  });
+  framePanel.append(node("small","Upload a 5:7 PNG frame with a transparent central oval. The editor places the portrait, number, name and ability in their existing positions."));
+  for(const [label,path] of [["Download type-and-name frame","templates/christmas-frame.png"],["Download name-only frame","templates/christmas-frame-name-only.png"]]) {
+    const link=node("a",label);
+    link.href=path;link.download="";
+    const row=node("p");row.append(link);framePanel.append(row);
+  }
+  const frameFile=node("input");
+  frameFile.type="file";frameFile.accept="image/png,.png";
+  field(framePanel,"Replacement PNG frame",frameFile,"",()=>{});
+  let frameRevision=0;
+  frameFile.onchange=async ()=>{
+    const file=frameFile.files[0];if(!file)return;
+    const revision=++frameRevision;
+    try {
+      if(file.size>6*1024*1024)throw new Error("Choose a PNG under 6 MB.");
+      const data=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);
+      });
+      if(!isFrameUpload(data))throw new Error("Choose a PNG frame.");
+      const image=await loadPhoto({photo:data});
+      const sample=node("canvas");sample.width=sample.height=1;
+      const ctx=sample.getContext("2d");
+      ctx.drawImage(image,Math.floor(image.width/2),Math.floor(image.height/2),1,1,0,0,1,1);
+      if(Math.abs(image.width/image.height-5/7)>.02 || ctx.getImageData(0,0,1,1).data[3]>15)
+        throw new Error("Use a 5:7 PNG with a transparent portrait opening.");
+      if(revision!==frameRevision)return;
+      group.frameArtwork=data;uploadedFrames.set(group.value,image);refreshFrame();
+      status("Custom frame saved for this template.");
+    } catch(error) { if(revision===frameRevision)status(error.message || "The frame could not be read."); }
+    finally {frameFile.value="";}
+  };
+  framePanel.append(action("Use built-in frame artwork",()=>{
+    ++frameRevision;delete group.frameArtwork;uploadedFrames.delete(group.value);refreshFrame();
+  }));
   if (group.cards.length > 1) field(shared,"Type",node("input"),group.type,value => {
     group.type = value; renderTemplates(); previews.forEach(draw => draw()); save();
   });
@@ -559,7 +620,10 @@ function validProject(project) {
     (project.extras===undefined || validExtras(project.extras)) &&
     Array.isArray(project.deck) && project.deck.length===8 &&
     project.deck.every((group,i) => group?.value===8-i && [group.type,group.title,group.research,group.description].every(v=>typeof v==="string") &&
-      /^#[0-9a-f]{6}$/i.test(group.color) && Array.isArray(group.cards) && group.cards.length===initial[i][4].length &&
+      /^#[0-9a-f]{6}$/i.test(group.color) &&
+      (group.frameLayout===undefined || ["auto","type","name"].includes(group.frameLayout)) &&
+      (group.frameArtwork===undefined || isFrameUpload(group.frameArtwork)) &&
+      Array.isArray(group.cards) && group.cards.length===initial[i][4].length &&
       group.cards.every(card=>typeof card?.name==="string" && typeof card.photo==="string" &&
         (!card.photo || isDefaultPhoto(card.photo) || /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(card.photo)) &&
         Number.isFinite(card.x) && Number.isFinite(card.y) && card.zoom>=1 && card.zoom<=4)) &&
@@ -597,6 +661,7 @@ byId("restore").onchange=async event => {
     else localStorage.setItem(storyKey,JSON.stringify(project.story));
     deck=project.deck; extras=restoredExtras; gameTitle=project.gameTitle??""; byId("gameTitle").value=gameTitle; updateTitle();
     photos.clear(); document.querySelector("iframe").src="mayfield-story-editor.html";
+    await loadUploadedFrames();
     await show(active); status("Project restored.");
   } catch(error) { status(error.message); }
   finally { event.target.value=""; }
@@ -618,6 +683,8 @@ async function start() {
   ]);
   try { christmasFrame=await loadPhoto({photo:"templates/christmas-frame.png"}); }
   catch { status("The Christmas frame could not load. The editor is using its fallback."); }
+  try { noTypeFrame=await loadPhoto({photo:"templates/christmas-frame-name-only.png"}); }
+  catch { status("The name-only frame could not load. The standard frame will be used."); }
   try {
     const saved=await transact("readonly",store=>store.get("deck"));
     if(Array.isArray(saved)) deck=saved;
@@ -632,7 +699,24 @@ async function start() {
     updateTitle();
   }
   catch { status("Browser storage is unavailable. Use project backups to keep edits."); }
-  byId("research").replaceChildren(...deck.map(group=>node("p",group.value+" · "+group.research)));
+  await loadUploadedFrames();
+  const sources = [
+    "https://images.zmangames.com/filer_public/a7/3c/a73cbf7a-7692-445f-9832-087776e5bef6/loveletterrulebook_small_.pdf#page=15",
+    "https://upload.snakesandlattes.com/rules/l/LetterstoSantaBoxed.pdf#page=12"
+  ];
+  byId("research").replaceChildren(...deck.map(group=>{
+    const row=node("p",group.value+" · ");
+    group.research.split(/\s+\/\s+/).forEach((label,index)=>{
+      if(index)row.append(" / ");
+      const link=node("a",label);
+      link.href=sources[Math.min(index,sources.length-1)];
+      link.target="_blank";
+      link.rel="noopener noreferrer";
+      link.title=index ? "Letters to Santa rulebook" : "Classic Love Letter rulebook";
+      row.append(link);
+    });
+    return row;
+  }));
   document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>show(button.dataset.tab).catch(error=>status(error.message)));
   await show("deck");
 }
