@@ -432,6 +432,22 @@ function updateDefaultTypeSpelling(groups) {
     if(group.value===3 && group.type==="Kiers") group.type="Kier";
   }
 }
+async function loadPublishedDefaults() {
+  try {
+    const response=await fetch("published-defaults.json",{signal:AbortSignal.timeout(5000)});
+    if(!response.ok) return;
+    const project=await response.json();
+    if(!validProject(project)) {
+      status("The published defaults could not be read. Using the built-in deck.");
+      return;
+    }
+    deck=project.deck;
+    gameTitle=project.gameTitle??"";
+    if(project.extras)extras=project.extras;
+  } catch {
+    status("The published defaults could not load. Using the built-in deck.");
+  }
+}
 function renderEditor() {
   renderTemplates();
   const group = deck[selected];
@@ -711,7 +727,7 @@ async function renderGuide() {
     guidePage("Values 4–3",...groups[4],...groups[5]),
     guidePage("Values 2–1",...groups[6],...groups[7]),
     guidePage("End of the round",node("p",end),node("p","Take one heart per delivered letter and keep your hearts between rounds. Reach 7 hearts with two players, 5 with three, or 4 with four.")),
-    guidePage("The reserve",node("p","If Kahres requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards "+deck[0].cards[0].name+" leaves the round without drawing."))];
+    guidePage("The reserve",node("p","If "+(deck.find(group=>group.value===5).type || "a rank-5 card")+" requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards "+deck[0].cards[0].name+" leaves the round without drawing."))];
   byId("guidePreview").replaceChildren(...pages.map(page=>page.cloneNode(true)));
   byId("guidePreview").querySelectorAll("canvas").forEach((canvas,index) => {
     const source=pages.flatMap(page=>[...page.querySelectorAll("canvas")])[index];
@@ -797,21 +813,24 @@ async function initialize() {
       status("The name-only frame could not load. The standard frame will be used.");
     })
   ]);
-  try {
-    const saved=await transact("readonly",store=>store.get("deck"));
+  const saved=await transact("readonly",store=>store.get("deck")).catch(()=>{
+    status("Browser storage is unavailable. Use project backups to keep edits.");
+    return null;
+  });
+  if(!saved) await loadPublishedDefaults();
+  else {
     if(Array.isArray(saved)) deck=saved;
-    else if(saved) {
+    else {
       ({deck,gameTitle}=saved);
       if(validExtras(saved.extras)) extras=migrateCarolers(saved.extras);
     }
     updateDefaultTypeSpelling(deck);
-    for (const group of deck) group.cards.forEach((card,index) => {
-      if (!card.photo) card.photo=defaultPhoto(group.value,index);
-    });
-    byId("gameTitle").value=gameTitle;
-    updateTitle();
   }
-  catch { status("Browser storage is unavailable. Use project backups to keep edits."); }
+  for (const group of deck) group.cards.forEach((card,index) => {
+    if (!card.photo) card.photo=defaultPhoto(group.value,index);
+  });
+  byId("gameTitle").value=gameTitle;
+  updateTitle();
   await Promise.all([assets,loadUploadedFrames()]);
   const selectLinkedTemplate=()=>{
     const index=deck.findIndex(group=>location.hash==="#template-"+group.value);
