@@ -5,7 +5,7 @@ const initial = [
   [6,"","Advisor","King / Elf",["Asher"],"Trade your remaining hand card with another player’s hand card."],
   [5,"Kahres","General","Prince / Toys",["Caralena","Charlie"],"Choose any player, including yourself. They discard their hand without applying its ability and draw a replacement. If the deck is empty, use the reserve. If they discard Roxy, they are out and do not draw."],
   [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Other players’ card effects can’t affect you until the start of your next turn."],
-  [3,"Kiers","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in."],
+  [3,"Kier","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in."],
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
   [1,"Past times","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round."]
 ];
@@ -427,8 +427,10 @@ function templateHeading(group) {
   return name ? name+" template" : "Template "+group.value;
 }
 function updateDefaultTypeSpelling(groups) {
-  const group=groups.find(entry=>entry.value===1);
-  if(group?.type==="Pastimes") group.type="Past times";
+  for(const group of groups) {
+    if(group.value===1 && group.type==="Pastimes") group.type="Past times";
+    if(group.value===3 && group.type==="Kiers") group.type="Kier";
+  }
 }
 function renderEditor() {
   renderTemplates();
