@@ -1,9 +1,9 @@
 "use strict";
 const initial = [
-  [8,"","Queen","Princess / Santa",["Roxy"],"If you play or discard Roxy, you’re out of the round."],
-  [7,"","Prince","Countess / Mrs. Claus",["Louie"],"If your two cards are Louie and either Asher or a Kahres card, play Louie. You may also play Louie voluntarily."],
+  [8,"","Queen","Princess / Santa",["Roxy"],"If you play or discard {{card:8}}, you’re out of the round."],
+  [7,"","Prince","Countess / Mrs. Claus",["Louie"],"If your two cards are {{card:7}} and either {{card:6}} or a {{type:5}} card, play {{card:7}}. You may also play {{card:7}} voluntarily."],
   [6,"","Advisor","King / Elf",["Asher"],"Trade your remaining hand card with another player’s hand card."],
-  [5,"Kahres","General","Prince / Toys",["Caralena","Charlie"],"Choose any player, including yourself. They discard their hand without applying its ability and draw a replacement. If the deck is empty, use the reserve. If they discard Roxy, they are out and do not draw."],
+  [5,"Kahres","General","Prince / Toys",["Caralena","Charlie"],"Choose any player, including yourself. They discard their hand without applying its ability and draw a replacement. If the deck is empty, use the reserve. If they discard {{card:8}}, they are out and do not draw."],
   [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Other players’ card effects can’t affect you until the start of your next turn."],
   [3,"Kier","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in."],
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
