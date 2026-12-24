@@ -571,20 +571,20 @@ function renderEditor() {
     group.description = value; previews.forEach(draw => draw()); save();
   });
   shared.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2. Card slots are numbered from 1."));
-  const rulesPanel=node("details");
-  rulesPanel.append(node("summary","Rules and backstory"));
+  const rulesPanel=node("section");
+  rulesPanel.append(node("h3","Rules and backstory"));
   shared.append(rulesPanel);
   field(rulesPanel,"Role title (Card Guide only)",node("input"),group.title,value => {
     group.title = value; save();
   });
   const snippet=node("textarea");
-  snippet.placeholder=abilityText(group);
-  field(rulesPanel,"Rules snippet (Card Guide only)",snippet,group.ruleSnippet??"",value=>{
+  snippet.rows=4;
+  field(rulesPanel,"Rules snippet (Card Guide only)",snippet,group.ruleSnippet?.trim() ? group.ruleSnippet : group.description,value=>{
     group.ruleSnippet=value;save();
   });
   const flavor=node("textarea");
-  flavor.placeholder=defaultFlavor[group.value];
-  field(rulesPanel,"Flavor text (Backstory & World)",flavor,group.flavorText??"",value=>{
+  flavor.rows=4;
+  field(rulesPanel,"Flavor text (Backstory & World)",flavor,group.flavorText?.trim() ? group.flavorText : defaultFlavor[group.value],value=>{
     group.flavorText=value;save();syncTemplateStory();
   });
   rulesPanel.append(node("small","Leave the rules snippet blank to use the card ability. Leave flavor text blank to use the booklet’s existing copy unless another template on that page supplies flavor text."));
