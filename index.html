@@ -10,14 +10,15 @@
 @media print{body{background:white}header,main{display:none}#guideSheet{position:relative;display:grid;width:10.5in;height:7.95in;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);border:1px dotted #888}.guidePage{border:1px dotted #aaa;padding:.14in;font-size:9pt}.guidePage:nth-child(-n+4){transform:rotate(180deg)}.guidePage h2,.guidePage p{margin:0 0 .06in}.guidePage h2{font-size:11pt}.slit{position:absolute;top:50%;left:25%;width:50%;border-top:1px solid black}.roster{display:flex;flex-wrap:wrap;gap:4px}.roster figure{margin:0;width:.43in;text-align:center;font-size:6pt;overflow-wrap:anywhere}.roster canvas{width:100%;display:block}}
 </style>
 <header><h1 id="gameHeading">Untitled game</h1><nav aria-label="Workspace">
-<button data-tab="deck">Deck editor</button><button data-tab="print">Photo sheets</button><button data-tab="guide">Card Guide</button><button data-tab="world">Backstory &amp; World</button>
+<button data-tab="deck">Deck editor</button><button data-tab="extras">Extra cards</button><button data-tab="print">Photo sheets</button><button data-tab="guide">Card Guide</button><button data-tab="world">Backstory &amp; World</button>
 </nav></header>
 <main>
 <section id="deck" class="workspace"><aside><h2>Reference research</h2><div id="research"></div>
 <details><summary>Private Vercel photo storage</summary><label>Storage key <input id="storageKey" type="password" autocomplete="off"></label><small>Use the per-card buttons to save or retrieve a photo. The key is kept only in this tab until reload.</small></details></aside>
 <div><label>Game title <input id="gameTitle" maxlength="80" placeholder="Untitled game"></label><div class="templates" id="templates"></div><section class="panel" style="margin-top:12px">
 <div id="shared"></div><div id="cards" class="cards"></div></section></div></section>
-<section id="print" hidden><h2>8 × 10 card-front sheets</h2><p>Download each 3000 × 2400 JPEG and select landscape 8 × 10 when ordering. Cut out the 2½ × 3½-inch fronts along the marks. Slide each front into a sleeve in front of the blank card already inside, with the artwork facing out.</p><div id="exports" class="export"></div></section>
+<section id="extras" hidden><h2>Extra cards</h2><div class="cards" id="extraCards"></div></section>
+<section id="print" hidden><h2>8 × 10 card-front sheets</h2><p>Download each 3000 × 2400 JPEG and select landscape 8 × 10. Cut out the fronts along the marks. Keep the eight extras out of the draw deck.</p><div id="exports" class="export"></div></section>
 <section id="guide" hidden><h2>Card Guide</h2><p>Print landscape on US Letter at actual size. Fold at the panel boundaries and cut only the dark center line.</p><div class="actions"><button id="printGuide" class="primary">Print current guide / Save as PDF</button><a href="print/card-guide-foldable.pdf">Download the default foldable PDF</a></div><div id="guidePreview"></div></section>
 <section id="world" hidden><p><a href="print/backstory-and-world-foldable.pdf">Download the default foldable backstory PDF</a></p><iframe title="Backstory booklet admin" src="mayfield-story-editor.html"></iframe></section>
 <p id="status" role="status"></p>

@@ -69,7 +69,7 @@ let pendingSave;
 function save() {
   clearTimeout(pendingSave);
   pendingSave = setTimeout(() => {
-    transact("readwrite",store => store.put({deck,gameTitle},"deck")).catch(() => status("Browser storage failed. Download a project backup."));
+    transact("readwrite",store => store.put({deck,gameTitle,extras},"deck")).catch(() => status("Browser storage failed. Download a project backup."));
   }, 200);
 }
 function loadPhoto(card) {
@@ -102,6 +102,15 @@ async function cloudPhoto(slot,body) {
   return response;
 }
 let christmasFrame = null;
+const titleArtwork = "templates/longest-night-cover.jpg";
+const extraDefaults = [
+  ["Title card","", "A Longest Night game · 2–4 players",titleArtwork],
+  ["Free-form card","","",titleArtwork],
+  ...[1,2,3,4].map(n=>["Cheat sheet "+n,"Deck Cheat Sheet","One envelope per card copy",""]),
+  ["Mayfields","The Mayfields","","templates/mayfields-family.jpg"],
+  ["Kiers","The Kiers","","templates/kiers-family.jpg"]
+].map(([label,heading,footer,photo])=>({label,heading,footer,photo}));
+let extras=extraDefaults.map(extra=>({...extra}));
 const oval = {x:375,y:480,rx:258,ry:319};
 function crop(card,image) {
   const scale = Math.max(2*oval.rx/image.width,2*oval.ry/image.height)*card.zoom;
@@ -119,6 +128,39 @@ function centered(ctx,text,y,size,maxWidth,color="#fff4d5",x=375) {
     ctx.font = "700 "+size+fontFamily;
   }
   ctx.fillText(text,x,y,maxWidth);
+}
+function curvedName(ctx, name, color) {
+  const text = name.toUpperCase();
+  const letters = typeof Intl.Segmenter === "function"
+    ? Array.from(new Intl.Segmenter().segment(text), part => part.segment)
+    : Array.from(text);
+  let size = 51;
+  let widths;
+  let total;
+  do {
+    ctx.font = `700 ${size}px "Card Display", Georgia, serif`;
+    widths = letters.map(letter => ctx.measureText(letter).width);
+    total = widths.reduce((sum, width) => sum + width, 0);
+    if (total <= 300 || size <= 10) break;
+    size--;
+  } while (true);
+  const scale = total > 300 ? 300 / total : 1;
+  let cursor = -total * scale / 2;
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  letters.forEach((letter, index) => {
+    const width = widths[index] * scale;
+    const offset = cursor + width / 2;
+    cursor += width;
+    // The baseline rises toward the center of the lower cartouche.
+    const bend = 0.00064;
+    ctx.save();
+    ctx.translate(375 + offset, 134 + bend * offset ** 2);
+    ctx.rotate(Math.atan(2 * bend * offset));
+    ctx.scale(scale,1);
+    ctx.fillText(letter,0,0);
+    ctx.restore();
+  });
 }
 function description(ctx, value) {
   let lines, size = 35;
@@ -172,11 +214,124 @@ function paint(ctx,group,card,image) {
   const ink=christmasFrame ? "#fff4d5" : "#482e26";
   centered(ctx,String(group.value),141,84,95,ink,99);
   if (group.type) centered(ctx,group.type.toUpperCase(),76,28,230,ink);
-  centered(ctx,card.name.toUpperCase(),141,51,300,ink);
+  if (christmasFrame) curvedName(ctx,card.name,ink);
+  else centered(ctx,card.name.toUpperCase(),141,51,300,ink);
   ctx.restore();
-  ctx.fillStyle = group.color;
-  ctx.fillRect(337,1000,76,4);
+  envelopes(ctx, group.cards.length, 375, 999, group.color);
   description(ctx,group.description);
+}
+function envelopes(ctx,count,x,y,ink="#722c36") {
+  ctx.save();
+  ctx.strokeStyle=ink;
+  ctx.lineWidth=1.8;
+  for (let i=0;i<count;i++) {
+    const left=x+(i-(count-1)/2)*30-11;
+    ctx.fillStyle="#fff2ce";
+    ctx.fillRect(left,y-8,22,16);
+    ctx.strokeRect(left,y-8,22,16);
+    ctx.beginPath();
+    ctx.moveTo(left,y-8); ctx.lineTo(left+11,y+1); ctx.lineTo(left+22,y-8);
+    ctx.stroke();
+    ctx.fillStyle=ink;
+    ctx.beginPath(); ctx.arc(left+11,y+1,2.6,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+function extraBorder(ctx) {
+  ctx.strokeStyle="#d9b47d"; ctx.lineWidth=4;
+  ctx.strokeRect(22,22,706,1006);
+  ctx.lineWidth=1.5;
+  ctx.strokeRect(32,32,686,986);
+}
+function paintExtra(ctx,extra,image,index) {
+  ctx.fillStyle="#172825"; ctx.fillRect(0,0,750,1050);
+  if(image) {
+    const scale=index>=6 ? Math.min(676/image.width,800/image.height) : Math.max(750/image.width,1050/image.height);
+    ctx.drawImage(image,(750-image.width*scale)/2,(1050-image.height*scale)/2,image.width*scale,image.height*scale);
+  }
+  extraBorder(ctx);
+  if(index>=2 && index<=5) {
+    paintCheatSheet(ctx,extra);
+    return;
+  }
+  for(const [text,y,size] of [[index===0?displayTitle():extra.heading,125,61],[extra.footer,988,33]]) {
+    if(!text)continue;
+    ctx.fillStyle="#10151bdc"; ctx.fillRect(50,y-size-9,650,size+27);
+    centered(ctx,text,y,size,620);
+  }
+}
+function paintCheatSheet(ctx,extra) {
+  ctx.fillStyle="#172825dc"; ctx.fillRect(51,43,648,91);
+  centered(ctx,extra.heading,104,57,630);
+  ctx.fillStyle="#f7e8c8"; ctx.fillRect(51,141,648,829);
+  for(const [index,group] of deck.entries()) {
+    const y=185+index*99;
+    const names=group.cards.map(card=>card.name).join(" · ");
+    const label=group.type || group.cards[0].name;
+    centered(ctx,String(group.value),y+12,46,54,"#652832",92);
+    ctx.fillStyle="#32211b"; ctx.textAlign="left";
+    ctx.font='700 33px "Card Display", Georgia, serif';
+    ctx.fillText(label,133,y,364);
+    envelopes(ctx,group.cards.length,605-(group.cards.length-1)*13,y-10);
+    if(group.type) {
+      ctx.font='400 23px "Card Text", Arial, sans-serif';
+      ctx.fillText(names,133,y+29,536);
+    }
+    if(index<deck.length-1) {
+      ctx.fillStyle="#c7ac80"; ctx.fillRect(71,y+48,608,1);
+    }
+  }
+  ctx.fillStyle="#172825dc"; ctx.fillRect(51,975,648,39);
+  centered(ctx,extra.footer,1001,24,610);
+}
+function renderExtras() {
+  byId("extraCards").replaceChildren(...extras.map((extra,index)=>{
+    const panel=node("section"); panel.className="individual";
+    const canvas=cardCanvas(),ctx=canvas.getContext("2d");
+    let image=null,revision=0;
+    const draw=()=>paintExtra(ctx,extra,image,index);
+    async function redraw() {
+      const current=++revision;
+      const next=await loadPhoto(extra);
+      if(current===revision) { image=next;draw(); }
+    }
+    panel.append(node("h3",extra.label),canvas);
+    const top=node("input"); top.maxLength=index===0?80:90;
+    field(panel,index===0?"Game title":"Top text",top,index===0?gameTitle:extra.heading,value=>{
+      if(index===0) {gameTitle=value;byId("gameTitle").value=value;updateTitle();}
+      else extra.heading=value;
+      draw();save();
+    });
+    const bottom=node("input"); bottom.maxLength=90;
+    field(panel,"Bottom text",bottom,extra.footer,value=>{extra.footer=value;draw();save();});
+    const upload=node("input"); upload.type="file"; upload.accept="image/*";
+    field(panel,"Background artwork",upload,"",()=>{});
+    upload.onchange=async ()=>{
+      const file=upload.files[0]; if(!file)return;
+      const current=++revision;
+      try {
+        const photo=await extraJpeg(file);
+        if(current!==revision)return;
+        extra.photo=photo; save(); await redraw();
+      } catch {status("Could not open the artwork. Try JPEG or PNG.");}
+    };
+    panel.append(action("Restore default artwork",()=>{
+      extra.photo=extraDefaults[index].photo;save();redraw().catch(error=>status(error.message));
+    }));
+    draw();redraw().catch(error=>status(error.message));
+    return panel;
+  }));
+}
+async function extraJpeg(file) {
+  const bitmap=await createImageBitmap(file);
+  try {
+    const canvas=node("canvas");
+    const scale=Math.min(1,1500/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL("image/jpeg",.92);
+  } finally {bitmap.close();}
 }
 function cardCanvas() {
   const canvas = node("canvas");
@@ -339,15 +494,19 @@ async function renderExports() {
   const holder = byId("exports");
   holder.replaceChildren();
   const entries = deck.flatMap(group => group.cards.map(card => ({group,card})));
+  entries.push(...extras.map((extra,index)=>({extra,extraIndex:index})));
   const figures = [];
   for (let start=0; start<entries.length; start+=6) {
     const canvas=node("canvas"); canvas.width=3000; canvas.height=2400;
     const ctx=canvas.getContext("2d");
     ctx.fillStyle="#fff"; ctx.fillRect(0,0,3000,2400);
-    await Promise.all(entries.slice(start,start+6).map(async ({group,card},index) => {
-      const image=await loadPhoto(card);
+    await Promise.all(entries.slice(start,start+6).map(async ({group,card,extra,extraIndex},index) => {
+      const image=await loadPhoto(extra || card);
       const x=315+(index%3)*810, y=120+Math.floor(index/3)*1110;
-      ctx.save(); ctx.translate(x,y); paint(ctx,group,card,image); ctx.restore();
+      ctx.save(); ctx.translate(x,y);
+      if(extra) paintExtra(ctx,extra,image,extraIndex);
+      else paint(ctx,group,card,image);
+      ctx.restore();
       marks(ctx,x,y);
     }));
     const label="fronts-"+(1+start/6);
@@ -397,6 +556,7 @@ async function renderGuide() {
 }
 function validProject(project) {
   return project?.version===1 && (project.gameTitle===undefined || typeof project.gameTitle==="string" && project.gameTitle.length<=80) &&
+    (project.extras===undefined || validExtras(project.extras)) &&
     Array.isArray(project.deck) && project.deck.length===8 &&
     project.deck.every((group,i) => group?.value===8-i && [group.type,group.title,group.research,group.description].every(v=>typeof v==="string") &&
       /^#[0-9a-f]{6}$/i.test(group.color) && Array.isArray(group.cards) && group.cards.length===initial[i][4].length &&
@@ -406,8 +566,15 @@ function validProject(project) {
     (project.story===null || Array.isArray(project.story) && project.story.length===8 &&
       project.story.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(text=>typeof text==="string")));
 }
+function validExtras(items) {
+  return Array.isArray(items) && items.length===extraDefaults.length && items.every((extra,index)=>
+    extra?.label===extraDefaults[index].label &&
+    [extra.heading,extra.footer].every(text=>typeof text==="string" && text.length<=90) &&
+    typeof extra.photo==="string" && (extra.photo===extraDefaults[index].photo ||
+      /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(extra.photo)));
+}
 byId("backup").onclick=() => {
-  const project={version:1,deck,gameTitle,story:JSON.parse(localStorage.getItem(storyKey))};
+  const project={version:1,deck,gameTitle,extras,story:JSON.parse(localStorage.getItem(storyKey))};
   download(new Blob([JSON.stringify(project)],{type:"application/json"}),"mayfield-project.json");
 };
 byId("restore").onchange=async event => {
@@ -424,10 +591,11 @@ byId("restore").onchange=async event => {
     if(check?.status===422) throw new Error("This backup does not match the deployed deck format.");
     if (!confirm("Replace this browser’s deck and saved booklet with this backup?")) return;
     clearTimeout(pendingSave);
-    await transact("readwrite",store=>store.put({deck:project.deck,gameTitle:project.gameTitle??""},"deck"));
+    const restoredExtras=project.extras??extraDefaults.map(extra=>({...extra}));
+    await transact("readwrite",store=>store.put({deck:project.deck,gameTitle:project.gameTitle??"",extras:restoredExtras},"deck"));
     if(project.story===null) localStorage.removeItem(storyKey);
     else localStorage.setItem(storyKey,JSON.stringify(project.story));
-    deck=project.deck; gameTitle=project.gameTitle??""; byId("gameTitle").value=gameTitle; updateTitle();
+    deck=project.deck; extras=restoredExtras; gameTitle=project.gameTitle??""; byId("gameTitle").value=gameTitle; updateTitle();
     photos.clear(); document.querySelector("iframe").src="mayfield-story-editor.html";
     await show(active); status("Project restored.");
   } catch(error) { status(error.message); }
@@ -435,9 +603,10 @@ byId("restore").onchange=async event => {
 };
 async function show(tab) {
   active=tab;
-  for(const name of ["deck","print","guide","world"]) byId(name).hidden=name!==tab;
+  for(const name of ["deck","extras","print","guide","world"]) byId(name).hidden=name!==tab;
   document.querySelectorAll("[data-tab]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.tab===tab)));
   if(tab==="deck") renderEditor();
+  if(tab==="extras") renderExtras();
   if(tab==="print") await renderExports();
   if(tab==="guide") await renderGuide();
 }
@@ -452,7 +621,10 @@ async function start() {
   try {
     const saved=await transact("readonly",store=>store.get("deck"));
     if(Array.isArray(saved)) deck=saved;
-    else if(saved) ({deck,gameTitle}=saved);
+    else if(saved) {
+      ({deck,gameTitle}=saved);
+      if(validExtras(saved.extras)) extras=saved.extras;
+    }
     for (const group of deck) group.cards.forEach((card,index) => {
       if (!card.photo) card.photo=defaultPhoto(group.value,index);
     });
