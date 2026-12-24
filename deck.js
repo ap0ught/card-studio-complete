@@ -331,6 +331,47 @@ function extraBorder(ctx) {
   ctx.lineWidth=1.5;
   ctx.strokeRect(32,32,686,986);
 }
+function goldScroll(ctx,x,y,mirror=1,scale=1) {
+  ctx.save();
+  ctx.translate(x,y);ctx.scale(mirror*scale,scale);
+  ctx.strokeStyle="#dfb76e";ctx.lineWidth=2.6;ctx.lineCap="round";
+  ctx.beginPath();
+  ctx.moveTo(0,0);ctx.bezierCurveTo(24,-5,23,-38,49,-34);
+  ctx.bezierCurveTo(68,-31,62,-11,49,-14);ctx.bezierCurveTo(42,-16,43,-24,50,-23);
+  ctx.moveTo(1,3);ctx.bezierCurveTo(26,5,26,36,51,32);
+  ctx.bezierCurveTo(66,29,64,13,54,14);ctx.bezierCurveTo(47,15,48,22,54,22);
+  ctx.stroke();
+  ctx.fillStyle="#cf984d";
+  for(const [lx,ly,tilt] of [[24,-15,-.65],[34,-28,-.4],[25,17,.68],[36,28,.4]]){
+    ctx.save();ctx.translate(lx,ly);ctx.rotate(tilt);
+    ctx.beginPath();ctx.moveTo(-8,0);ctx.quadraticCurveTo(0,-6,10,0);
+    ctx.quadraticCurveTo(0,6,-8,0);ctx.fill();ctx.restore();
+  }
+  ctx.fillStyle="#f2cd80";ctx.beginPath();ctx.arc(4,1,3,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function cartouche(ctx,text,y,width,height,size,color) {
+  if(!text)return;
+  const left=375-width/2,right=375+width/2;
+  goldScroll(ctx,left+8,y,-1,.88);goldScroll(ctx,right-8,y,1,.88);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(left,y);
+  ctx.bezierCurveTo(left+20,y-7,left+3,y-height/2,left+55,y-height/2);
+  ctx.quadraticCurveTo(375,y-height/2-17,right-55,y-height/2);
+  ctx.bezierCurveTo(right-3,y-height/2,right-20,y-7,right,y);
+  ctx.bezierCurveTo(right-20,y+7,right-3,y+height/2,right-55,y+height/2);
+  ctx.quadraticCurveTo(375,y+height/2+15,left+55,y+height/2);
+  ctx.bezierCurveTo(left+3,y+height/2,left+20,y+7,left,y);
+  ctx.closePath();
+  ctx.shadowColor="#100b08aa";ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+  ctx.fillStyle=color;ctx.fill();
+  ctx.shadowColor="transparent";
+  ctx.strokeStyle="#75501e";ctx.lineWidth=7;ctx.stroke();
+  ctx.strokeStyle="#e8c583";ctx.lineWidth=2.6;ctx.stroke();
+  centered(ctx,text,y+size*.33,size,width-62,extraTextInk(color));
+  ctx.restore();
+}
 const extraBaseColor="#172825";
 function extraTextInk(color) {
   const value=parseInt(color.slice(1),16);
@@ -368,17 +409,14 @@ function paintExtra(ctx,extra,image,index) {
     paintCheatSheet(ctx,extra);
     return;
   }
-  for(const [text,y,size] of [[index===0?displayTitle():extra.heading,125,61],[extra.footer,988,33]]) {
-    if(!text)continue;
-    ctx.fillStyle=extra.color || "#10151bdc"; ctx.fillRect(50,y-size-9,650,size+27);
-    centered(ctx,text,y,size,620,extraTextInk(extra.color || extraBaseColor));
-  }
+  cartouche(ctx,index===0?displayTitle():extra.heading,108,573,76,56,extra.color || "#60232c");
+  cartouche(ctx,extra.footer,980,548,50,30,extra.color || "#60232c");
 }
 function paintCheatSheet(ctx,extra) {
-  const ink=extraTextInk(extra.color || extraBaseColor);
-  ctx.fillStyle=extra.color || "#172825dc"; ctx.fillRect(51,43,648,91);
-  centered(ctx,extra.heading,104,57,630,ink);
+  const ribbon=extra.color || "#60232c";
+  cartouche(ctx,extra.heading,89,548,65,50,ribbon);
   ctx.fillStyle="#f7e8c8"; ctx.fillRect(51,141,648,829);
+  ctx.strokeStyle="#c79b5c";ctx.lineWidth=4;ctx.strokeRect(51,141,648,829);
   const headings=[["Number",96],["Name",202],["Card Names",399],["Envelopes",606]];
   ctx.fillStyle="#652832";ctx.fillRect(51,141,648,49);
   for(const [heading,x] of headings) centered(ctx,heading,174,23,138,"#fff4d5",x);
@@ -387,7 +425,13 @@ function paintCheatSheet(ctx,extra) {
   for(const [index,group] of deck.entries()) {
     const y=238+index*97;
     const label=group.type || group.cards[0].name;
-    centered(ctx,String(group.value),y+10,34,68,"#652832",96);
+    if(index%2===1){ctx.fillStyle="#eedbb6";ctx.fillRect(53,y-48,644,97);}
+    for(const x of [139,271,526]) {
+      ctx.fillStyle="#c7ac80";ctx.fillRect(x,y-48,1,97);
+    }
+    ctx.fillStyle="#662934";ctx.strokeStyle="#b88b50";ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(96,y,24,0,Math.PI*2);ctx.fill();ctx.stroke();
+    centered(ctx,String(group.value),y+9,30,38,"#fff4d5",96);
     centered(ctx,label,y+7,26,118,"#32211b",204);
     ctx.fillStyle="#32211b";ctx.textAlign="left";ctx.textBaseline="middle";
     const names=group.cards.map(card=>card.name);
@@ -404,8 +448,7 @@ function paintCheatSheet(ctx,extra) {
       ctx.fillStyle="#c7ac80"; ctx.fillRect(51,y+49,648,1);
     }
   }
-  ctx.fillStyle=extra.color || "#172825dc"; ctx.fillRect(51,975,648,39);
-  centered(ctx,extra.footer,1001,24,610,ink);
+  cartouche(ctx,extra.footer,997,495,31,22,ribbon);
 }
 function renderExtras() {
   const panels=[];
@@ -747,6 +790,7 @@ async function renderExports() {
       const image=await loadPhoto(extra || card);
       const x=315+(index%3)*810, y=120+Math.floor(index/3)*1110;
       ctx.save(); ctx.translate(x,y);
+      ctx.beginPath();ctx.rect(0,0,750,1050);ctx.clip();
       if(extra && extraIndex>=6){
         ctx.translate(750,0);
         ctx.rotate(Math.PI/2);
