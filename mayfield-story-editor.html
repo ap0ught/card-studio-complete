@@ -36,7 +36,7 @@ article p { margin: 0; line-height: 1.3; white-space: pre-wrap }
 <label>Page <select id="page"></select></label>
 <label>Heading <input id="heading"></label>
 <label>Story text <textarea id="story"></textarea></label>
-<div><button id="save">Save edits</button> <button id="print">Print / Save as PDF</button></div>
+<div><button id="save">Save edits</button> <button id="print">Print / Save as PDF</button> <button id="reset">Restore default story</button></div>
 <output id="status" aria-live="polite"></output>
 </section>
 <section class="sheet" id="sheet" aria-label="Print preview"></section>
@@ -45,11 +45,11 @@ article p { margin: 0; line-height: 1.3; white-space: pre-wrap }
 const defaults = [
   ["The Queen’s Favor", "A Longest Night tale from Mayfield Hall\n\nWhen the candles are lit on the Longest Night, Queen Roxy opens the royal post. By dawn, one courier will have earned her favor for a full year."],
   ["The Queen’s Proclamation", "“Whoever delivers the most letters to me this night shall have my favor for a full year, from this Longest Night to the next.” Roxy receives the letters herself and marks each delivery in the royal ledger. Kitchen deliveries do not count, a provision Louie takes personally."],
-  ["The Prince and the Advisor", "Prince Louie carries court notices. When Asher or either Kahres brings an urgent dispatch, Louie drops his own notice to clear their way. Asher keeps the dispatch routes moving by exchanging one courier’s assignment with another’s."],
-  ["The Kahres", "Caralena and Charlie run the dispatch desk. If a courier is carrying a spoiled letter or has taken a wrong turn, the Kahres can recall the letter and issue a fresh one. They keep one sealed envelope in reserve in case the dispatch tray runs dry."],
-  ["The Mayfields", "Chris and Julina keep the hearth room open as a courier sanctuary. A runner who checks in gets time to warm up, dry their envelope, and catch their breath. Rival couriers have to wait until that runner returns to the route."],
-  ["The Kiers and the Kids", "Jacob and Vicky settle disputed dispatches by weighing their seals on the old brass scales. The weaker claim is turned away. Nathan and Nova keep the mail register. When they investigate a delivery, they may inspect one envelope in private."],
-  ["The Five Pastimes", "Gaming, Books, Thrifting, Pokemon, and Crafting each staff a checkpoint. Their volunteers try to name the rank of a courier’s dispatch. A correct call exposes the route and sends that courier back to the hall to wait for the next delivery."],
+  ["The Prince and the Advisor", "Prince Louie carries court notices. When Asher or either Kahre courier brings an urgent dispatch, Louie drops his own notice to clear their way. Asher keeps the dispatch routes moving by exchanging one courier’s assignment with another’s."],
+  ["The Kahre Dispatch Desk", "Caralena and Charlie run the dispatch desk. If a courier is carrying a spoiled letter or has taken a wrong turn, they can recall the letter and issue a fresh one. They keep one sealed envelope in reserve in case the dispatch tray runs dry."],
+  ["The Mayfields", "Christopher and Jolena keep the hearth room open as a courier sanctuary. A runner who checks in gets time to warm up, dry their envelope, and catch their breath. Rival couriers have to wait until that runner returns to the route."],
+  ["The Kier Family and the Kids", "Jacob and Vicky settle disputed dispatches by weighing their seals on the old brass scales. The weaker claim is turned away. Nathan and Nova keep the mail register. When they investigate a delivery, they may inspect one envelope in private."],
+  ["The Five Past Times", "Gaming, Books, Thrifting, Pokemon, and Crafting each staff a checkpoint. Their volunteers try to name the rank of a courier’s dispatch. A correct call exposes the route and sends that courier back to the hall to wait for the next delivery."],
   ["From Night to Night", "At the last bell, Roxy counts the letters in the ledger and names her favored courier. For a full year that person has a place at her table and the right to bring a petition straight to her. When the next Longest Night comes, Roxy lights the candles and opens a fresh ledger."]
 ];
 const key = "mayfield-hall-booklet-v1";
@@ -103,6 +103,18 @@ document.querySelector("#save").addEventListener("click", () => {
   }
 });
 document.querySelector("#print").addEventListener("click", () => window.print());
+document.querySelector("#reset").addEventListener("click", () => {
+  if (!window.confirm("Replace your backstory edits with the current default story?")) return;
+  try {
+    localStorage.removeItem(key);
+    pages=defaults.map(pair=>[...pair]);
+    loadPage();
+    preview();
+    status.textContent="Default story restored.";
+  } catch {
+    status.textContent="This browser could not reset the saved story.";
+  }
+});
 loadPage();
 preview();
 </script>
