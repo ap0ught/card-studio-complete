@@ -32,17 +32,13 @@ When the draw pile runs out, finish the current turn. If more than one courier r
 Extract the ZIP. Deploy the whole folder so the `portraits/`, `templates/`, `api/`, and `print/` directories stay in place.
 
 - **Vercel CLI:** Open a terminal in the extracted folder and run `npx vercel deploy --prod`. Follow the prompts to sign in and create or link the project.
-- **Vercel dashboard:** Push the extracted files to a private Git repository. In Vercel, import that repository, select **Other** if asked for a framework, and deploy from the directory containing `vercel.json`. Leave the install step enabled so Vercel can install the Blob SDK. No build command is required.
+- **Vercel dashboard:** Push the extracted files to a private Git repository. In Vercel, import that repository, select **Other** if asked for a framework, and deploy from the directory containing `vercel.json`. No build command is required.
 
 The bundled family portraits are served with the app. Restrict access to the whole deployment if you want those default portraits and the printable guide kept within the family. Use the default portraits offline by serving the extracted folder locally.
 
-### Optional private photo storage
+### Browser photo storage
 
-1. Create a **private** Vercel Blob store and connect it to this project. Vercel supplies `BLOB_READ_WRITE_TOKEN`.
-2. Set a long, randomly generated `PHOTO_UPLOAD_KEY` as a server-side environment variable in the same deployment environment. Redeploy so the function can read the variables. Keep both values out of source control.
-3. In the Deck editor, expand **Private Vercel photo storage** and enter the value of `PHOTO_UPLOAD_KEY`. Upload a replacement image in the card editor, then select **Save portrait to Vercel**. On another device, enter the same key and select **Load portrait from Vercel** for that slot. One replacement per slot is stored. The key is not saved in project backups.
-
-The app resizes replacement images to JPEG before storing them. Portrait storage syncs the image only. Use a project backup for names, ability text, booklet changes and crop settings. Browser-only uploads work without the Blob store or key.
+Replacement portraits, extra artwork and custom frames are stored in IndexedDB for this browser and site address. They persist across page reloads. Export a project backup before switching browsers or clearing site data.
 
 ## Edit and print
 

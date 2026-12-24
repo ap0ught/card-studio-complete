@@ -67,11 +67,16 @@ function transact(mode, operation) {
   }));
 }
 let pendingSave;
+function saveProject() {
+  clearTimeout(pendingSave);
+  return transact("readwrite",store=>store.put({deck,gameTitle,extras},"deck")).then(()=>true,()=>{
+    status("Browser storage failed. Download a project backup.");
+    return false;
+  });
+}
 function save() {
   clearTimeout(pendingSave);
-  pendingSave = setTimeout(() => {
-    transact("readwrite",store => store.put({deck,gameTitle,extras},"deck")).catch(() => status("Browser storage failed. Download a project backup."));
-  }, 200);
+  pendingSave = setTimeout(saveProject,200);
 }
 function loadPhoto(card) {
   if (!card.photo) return Promise.resolve(null);
@@ -85,35 +90,6 @@ function loadPhoto(card) {
     photos.set(card.photo,pending);
   }
   return photos.get(card.photo);
-}
-async function cloudPhoto(slot,body) {
-  const key=byId("storageKey").value;
-  if (!key) throw new Error("Enter the storage key under Private Vercel photo storage.");
-  const options={headers:{Authorization:"Bearer "+key},signal:AbortSignal.timeout(20000)};
-  if (body) {
-    options.method="POST";
-    options.headers["Content-Type"]="application/json";
-    options.body=JSON.stringify(body);
-  }
-  const query=slot===null ? "check=1" : "slot="+encodeURIComponent(slot);
-  const response=await fetch("/api/portrait?"+query,options);
-  if (!response.ok) {
-    const error=await response.json().catch(()=>null);
-    throw new Error(error?.error || "The Vercel photo storage endpoint is unavailable.");
-  }
-  return response;
-}
-async function checkPhotoStorage(event) {
-  const button=event.currentTarget;
-  const output=byId("photoStorageStatus");
-  button.disabled=true;
-  output.textContent="Checking Vercel Blob…";
-  try {
-    const result=await (await cloudPhoto(null)).json();
-    if(result.connected!==true) throw new Error("Storage did not confirm the connection.");
-    output.textContent="Storage key accepted and Blob store is reachable.";
-  } catch(error) {output.textContent=error.message;}
-  finally {button.disabled=false;}
 }
 let christmasFrame = null;
 let noTypeFrame = null;
@@ -405,7 +381,7 @@ function renderExtras() {
       try {
         const photo=await extraJpeg(file);
         if(current!==revision)return;
-        extra.photo=photo; save(); await redraw();
+        extra.photo=photo; await saveProject(); await redraw();
       } catch {status("Could not open the artwork. Try JPEG or PNG.");}
     };
     panel.append(action("Restore default artwork",()=>{
@@ -486,8 +462,8 @@ function renderEditor() {
       if(Math.abs(image.width/image.height-5/7)>.02 || ctx.getImageData(0,0,1,1).data[3]>15)
         throw new Error("Use a 5:7 PNG with a transparent portrait opening.");
       if(revision!==frameRevision)return;
-      group.frameArtwork=data;uploadedFrames.set(group.value,image);refreshFrame();
-      status("Custom frame saved for this template.");
+      group.frameArtwork=data;uploadedFrames.set(group.value,image);previews.forEach(draw=>draw());
+      if(await saveProject())status("Custom frame saved in this browser.");
     } catch(error) { if(revision===frameRevision)status(error.message || "The frame could not be read."); }
     finally {frameFile.value="";}
   };
@@ -532,14 +508,13 @@ function renderEditor() {
       draw(); save();
     });
     let uploadRevision = 0;
-    const slot=group.value+"-"+index;
     async function applyPhoto(photo,revision) {
       const decoded=await loadPhoto({photo});
       if (revision!==uploadRevision) return false;
       photos.delete(card.photo);
       Object.assign(card,{photo,x:0,y:0,zoom:1});
-      zoom.value=1; image=decoded; draw(); save();
-      return true;
+      zoom.value=1; image=decoded; draw();
+      return saveProject();
     }
     file.onchange = async () => {
       const item = file.files[0];
@@ -579,32 +554,6 @@ function renderEditor() {
     }),action("Use default portrait",async () => {
       try { await applyPhoto(defaultPhoto(group.value,index),++uploadRevision); }
       catch (error) { status(error.message); }
-    }),action("Save portrait to Vercel",async event => {
-      const button=event.currentTarget;
-      button.disabled=true;
-      try {
-        if (!card.photo.startsWith("data:image/jpeg;base64,")) throw new Error("Choose a replacement photo before saving it to Vercel.");
-        if (!confirm("Replace any portrait already stored on Vercel for this card?")) return;
-        await cloudPhoto(slot,{jpeg:card.photo.split(",")[1]});
-        status("Portrait saved to private Vercel storage.");
-      } catch (error) { status(error.message); }
-      finally { button.disabled=false; }
-    }),action("Load portrait from Vercel",async event => {
-      const button=event.currentTarget;
-      button.disabled=true;
-      const revision=++uploadRevision;
-      try {
-        const response=await cloudPhoto(slot);
-        const blob=await response.blob();
-        const photo=await new Promise((resolve,reject) => {
-          const reader=new FileReader();
-          reader.onload=()=>resolve(reader.result);
-          reader.onerror=reject;
-          reader.readAsDataURL(blob);
-        });
-        if (await applyPhoto(photo,revision)) status("Vercel portrait loaded into this browser.");
-      } catch (error) { status(error.message); }
-      finally { button.disabled=false; }
     }));
     return panel;
   }));
@@ -869,7 +818,6 @@ async function initialize() {
     return row;
   }));
   window.addEventListener("hashchange",openTemplate);
-  byId("checkPhotoStorage").onclick=checkPhotoStorage;
   selectLinkedTemplate();
   document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>show(button.dataset.tab).catch(error=>status(error.message)));
   await show("deck");
