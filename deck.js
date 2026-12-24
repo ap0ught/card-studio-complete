@@ -280,8 +280,15 @@ function extraBorder(ctx) {
   ctx.lineWidth=1.5;
   ctx.strokeRect(32,32,686,986);
 }
+const extraBaseColor="#172825";
+function extraTextInk(color) {
+  const value=parseInt(color.slice(1),16);
+  const brightness=((value>>16)*299+((value>>8)&255)*587+(value&255)*114)/1000;
+  return brightness>=145 ? "#201812" : "#fff4d5";
+}
 function paintCarolers(ctx,extra,image) {
-  ctx.fillStyle="#172825";ctx.fillRect(0,0,1050,750);
+  const color=extra.color || extraBaseColor, ink=extraTextInk(color);
+  ctx.fillStyle=color;ctx.fillRect(0,0,1050,750);
   if(image){
     const scale=Math.min(988/image.width,590/image.height);
     const width=image.width*scale,height=image.height*scale;
@@ -290,17 +297,20 @@ function paintCarolers(ctx,extra,image) {
   ctx.strokeStyle="#d9b47d";ctx.lineWidth=4;
   ctx.strokeRect(22,22,1006,706);
   ctx.lineWidth=1.5;ctx.strokeRect(32,32,986,686);
-  if(extra.heading)centered(ctx,extra.heading,85,46,936,"#fff4d5",525);
+  if(extra.heading)centered(ctx,extra.heading,85,46,936,ink,525);
   if(extra.footer){
-    ctx.fillStyle="#10151be8";ctx.fillRect(40,664,970,54);
-    centered(ctx,extra.footer,699,30,936,"#fff4d5",525);
+    ctx.fillStyle=extra.color || "#10151be8";ctx.fillRect(40,664,970,54);
+    centered(ctx,extra.footer,699,30,936,ink,525);
   }
 }
 function paintExtra(ctx,extra,image,index) {
-  ctx.fillStyle="#172825"; ctx.fillRect(0,0,750,1050);
+  ctx.fillStyle=extra.color || extraBaseColor; ctx.fillRect(0,0,750,1050);
   if(image) {
     const scale=Math.max(750/image.width,1050/image.height);
     ctx.drawImage(image,(750-image.width*scale)/2,(1050-image.height*scale)/2,image.width*scale,image.height*scale);
+  }
+  if(extra.color) {
+    ctx.strokeStyle=extra.color;ctx.lineWidth=38;ctx.strokeRect(0,0,750,1050);
   }
   extraBorder(ctx);
   if(index>=2 && index<=5) {
@@ -309,13 +319,14 @@ function paintExtra(ctx,extra,image,index) {
   }
   for(const [text,y,size] of [[index===0?displayTitle():extra.heading,125,61],[extra.footer,988,33]]) {
     if(!text)continue;
-    ctx.fillStyle="#10151bdc"; ctx.fillRect(50,y-size-9,650,size+27);
-    centered(ctx,text,y,size,620);
+    ctx.fillStyle=extra.color || "#10151bdc"; ctx.fillRect(50,y-size-9,650,size+27);
+    centered(ctx,text,y,size,620,extraTextInk(extra.color || extraBaseColor));
   }
 }
 function paintCheatSheet(ctx,extra) {
-  ctx.fillStyle="#172825dc"; ctx.fillRect(51,43,648,91);
-  centered(ctx,extra.heading,104,57,630);
+  const ink=extraTextInk(extra.color || extraBaseColor);
+  ctx.fillStyle=extra.color || "#172825dc"; ctx.fillRect(51,43,648,91);
+  centered(ctx,extra.heading,104,57,630,ink);
   ctx.fillStyle="#f7e8c8"; ctx.fillRect(51,141,648,829);
   const headings=[["Number",96],["Name",202],["Card Names",399],["Envelopes",606]];
   ctx.fillStyle="#652832";ctx.fillRect(51,141,648,49);
@@ -342,8 +353,8 @@ function paintCheatSheet(ctx,extra) {
       ctx.fillStyle="#c7ac80"; ctx.fillRect(51,y+49,648,1);
     }
   }
-  ctx.fillStyle="#172825dc"; ctx.fillRect(51,975,648,39);
-  centered(ctx,extra.footer,1001,24,610);
+  ctx.fillStyle=extra.color || "#172825dc"; ctx.fillRect(51,975,648,39);
+  centered(ctx,extra.footer,1001,24,610,ink);
 }
 function renderExtras() {
   byId("extraCards").replaceChildren(...extras.map((extra,index)=>{
@@ -368,6 +379,11 @@ function renderExtras() {
     });
     const bottom=node("input"); bottom.maxLength=90;
     field(panel,"Bottom text",bottom,extra.footer,value=>{extra.footer=value;draw();save();});
+    const color=node("input");color.type="color";
+    field(panel,"Card color",color,extra.color || extraBaseColor,value=>{extra.color=value;draw();save();});
+    panel.append(action("Reset card color",()=>{
+      delete extra.color;color.value=extraBaseColor;draw();save();
+    }));
     const upload=node("input"); upload.type="file"; upload.accept="image/*";
     field(panel,"Background artwork",upload,"",()=>{});
     upload.onchange=async ()=>{
@@ -473,11 +489,6 @@ function renderEditor() {
   });
   field(shared,"Role title (Card Guide only)",node("input"),group.title,value => {
     group.title = value; save();
-  });
-  const color = node("input");
-  color.type = "color";
-  field(shared,"Ability panel accent",color,group.color,value => {
-    group.color = value; previews.forEach(draw => draw()); save();
   });
   byId("cards").replaceChildren(...group.cards.map((card,index) => {
     const panel = node("section");
@@ -746,6 +757,7 @@ function validProject(project) {
 function validExtras(items) {
   return Array.isArray(items) && items.length===extraDefaults.length && items.every((extra,index)=>
     extra?.label===extraDefaults[index].label &&
+    (extra.color===undefined || /^#[0-9a-f]{6}$/i.test(extra.color)) &&
     [extra.heading,extra.footer].every(text=>typeof text==="string" && text.length<=90) &&
     typeof extra.photo==="string" && (extra.photo===extraDefaults[index].photo ||
       /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(extra.photo)));
