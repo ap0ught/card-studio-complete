@@ -43,6 +43,7 @@ function field(parent, title, input, value, update) {
 const status = message => { byId("status").textContent = message; };
 function updateTitle() {
   byId("gameHeading").textContent = displayTitle();
+  byId("gameHeading").title = displayTitle();
   document.title = displayTitle()+" · Deck Studio";
 }
 byId("gameTitle").addEventListener("input", event => {
@@ -676,15 +677,19 @@ async function show(tab) {
   if(tab==="guide") await renderGuide();
 }
 byId("printGuide").onclick=async () => { await renderGuide(); window.print(); };
-async function start() {
-  if (document.fonts) await Promise.allSettled([
-    document.fonts.load('700 50px "Card Display"'),
-    document.fonts.load('400 34px "Card Text"')
+async function initialize() {
+  const assets = Promise.allSettled([
+    ...(document.fonts ? [
+      document.fonts.load('700 50px "Card Display"'),
+      document.fonts.load('400 34px "Card Text"')
+    ] : []),
+    loadPhoto({photo:"templates/christmas-frame.png"}).then(image=>{christmasFrame=image;}).catch(()=>{
+      status("The Christmas frame could not load. The editor is using its fallback.");
+    }),
+    loadPhoto({photo:"templates/christmas-frame-name-only.png"}).then(image=>{noTypeFrame=image;}).catch(()=>{
+      status("The name-only frame could not load. The standard frame will be used.");
+    })
   ]);
-  try { christmasFrame=await loadPhoto({photo:"templates/christmas-frame.png"}); }
-  catch { status("The Christmas frame could not load. The editor is using its fallback."); }
-  try { noTypeFrame=await loadPhoto({photo:"templates/christmas-frame-name-only.png"}); }
-  catch { status("The name-only frame could not load. The standard frame will be used."); }
   try {
     const saved=await transact("readonly",store=>store.get("deck"));
     if(Array.isArray(saved)) deck=saved;
@@ -699,7 +704,7 @@ async function start() {
     updateTitle();
   }
   catch { status("Browser storage is unavailable. Use project backups to keep edits."); }
-  await loadUploadedFrames();
+  await Promise.all([assets,loadUploadedFrames()]);
   const sources = [
     "https://images.zmangames.com/filer_public/a7/3c/a73cbf7a-7692-445f-9832-087776e5bef6/loveletterrulebook_small_.pdf#page=15",
     "https://upload.snakesandlattes.com/rules/l/LetterstoSantaBoxed.pdf#page=12"
@@ -719,5 +724,10 @@ async function start() {
   }));
   document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>show(button.dataset.tab).catch(error=>status(error.message)));
   await show("deck");
+}
+async function start() {
+  try { await initialize(); }
+  catch(error) { status(error?.message || "The deck editor could not load."); }
+  finally { document.querySelector("main").setAttribute("aria-busy","false"); }
 }
 start();
