@@ -346,7 +346,9 @@ function paintCheatSheet(ctx,extra) {
   centered(ctx,extra.footer,1001,24,610,ink);
 }
 function renderExtras() {
-  byId("extraCards").replaceChildren(...extras.map((extra,index)=>{
+  const panels=[];
+  for(const [index,extra] of extras.entries()) {
+    if(index>=3 && index<=5) continue;
     const panel=node("section"); panel.className="individual";
     const canvas=cardCanvas();
     const landscape=index>=6;
@@ -359,7 +361,8 @@ function renderExtras() {
       const next=await loadPhoto(extra);
       if(current===revision) { image=next;draw(); }
     }
-    panel.append(node("h3",extra.label),canvas);
+    panel.append(node("h3",index===2?"Deck Cheat Sheet":extra.label),canvas);
+    if(index===2)panel.append(node("small","Four identical copies print on the photo sheets."));
     const top=node("input"); top.maxLength=index===0?80:90;
     field(panel,index===0?"Game title":"Top text",top,index===0?gameTitle:extra.heading,value=>{
       if(index===0) {gameTitle=value;byId("gameTitle").value=value;updateTitle();}
@@ -388,8 +391,9 @@ function renderExtras() {
       extra.photo=extraDefaults[index].photo;save();redraw().catch(error=>status(error.message));
     }));
     draw();redraw().catch(error=>status(error.message));
-    return panel;
-  }));
+    panels.push(panel);
+  }
+  byId("extraCards").replaceChildren(...panels);
 }
 async function extraJpeg(file) {
   const bitmap=await createImageBitmap(file);
@@ -624,7 +628,10 @@ async function renderExports() {
   const holder = byId("exports");
   holder.replaceChildren();
   const entries = deck.flatMap(group => group.cards.map(card => ({group,card})));
-  entries.push(...extras.map((extra,index)=>({extra,extraIndex:index})));
+  entries.push(...extras.map((extra,index)=>({
+    extra:index>=2 && index<=5 ? extras[2] : extra,
+    extraIndex:index
+  })));
   const figures = [], sheets=[];
   for (let start=0; start<entries.length; start+=6) {
     const canvas=node("canvas"); canvas.width=3000; canvas.height=2400;
