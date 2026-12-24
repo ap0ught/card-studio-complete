@@ -29,7 +29,7 @@ When the draw pile runs out, finish the current turn. If more than one courier r
 
 ## Deploy to Vercel
 
-Extract the ZIP. Deploy the whole folder so the `portraits/`, `api/`, and `print/` directories stay in place.
+Extract the ZIP. Deploy the whole folder so the `portraits/`, `templates/`, `api/`, and `print/` directories stay in place.
 
 - **Vercel CLI:** Open a terminal in the extracted folder and run `npx vercel deploy --prod`. Follow the prompts to sign in and create or link the project.
 - **Vercel dashboard:** Push the extracted files to a private Git repository. In Vercel, import that repository, select **Other** if asked for a framework, and deploy from the directory containing `vercel.json`. Leave the install step enabled so Vercel can install the Blob SDK. No build command is required.
@@ -47,7 +47,7 @@ The app resizes replacement images to JPEG before storing them. Portrait storage
 ## Edit and print
 
 1. Set the optional **Game title** and select one of the eight templates. The title appears in the editor and on the Card Guide cover.
-2. Edit a shared ability or color once for the whole template. Edit each individual name and upload a photo, then drag and zoom inside the oval. Role titles appear in the Card Guide only.
+2. All eight templates share the Christmas frame. The number, name and group label are rendered from the editor, and the portrait sits behind the transparent oval. Edit the shared ability or its accent color once for the template. Edit each individual name and upload a photo, then drag and zoom inside the oval. Role titles appear in the Card Guide only.
 3. In **Photo sheets**, download the card-front JPEGs. Order each as a landscape 8 × 10 print and check the order preview for cropping. Cut out the rectangular fronts along the marks. Slide each front into a sleeve in front of the blank card already inside, with the artwork facing out. Print a proof before ordering multiples.
 4. The two ready-to-print sheets are in `print/`. In **Card Guide**, regenerate the eight-panel rules and roster after edits. In **Backstory & World**, edit the story pages, click **Save edits**, and print that booklet separately. Print each sheet single-sided on landscape US Letter at actual size. Crease the dotted panel boundaries, cut only the solid line spanning the middle two panels, fold lengthwise and push the ends toward the center to open the slit, then wrap the pages around to put the cover in front.
 5. Download a project backup to transfer edits and photos to another browser or device. Edits are stored per browser and deployment address. The backup validation function receives only the backup version and card counts.

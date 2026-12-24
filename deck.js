@@ -101,66 +101,81 @@ async function cloudPhoto(slot,body) {
   }
   return response;
 }
-const oval = {x:375,y:480,rx:250,ry:299};
+let christmasFrame = null;
+const oval = {x:375,y:480,rx:258,ry:319};
 function crop(card,image) {
   const scale = Math.max(2*oval.rx/image.width,2*oval.ry/image.height)*card.zoom;
   const width = scale*image.width, height = scale*image.height;
   return {width,height, maxX:(width/2-oval.rx)/oval.rx,maxY:(height/2-oval.ry)/oval.ry};
 }
 const clamp = (value,max) => Math.min(max,Math.max(-max,value));
-function centered(ctx,text,y,size,maxWidth,color="#fff7e7") {
+function centered(ctx,text,y,size,maxWidth,color="#fff4d5",x=375) {
   ctx.fillStyle = color;
-  ctx.font = "bold "+size+"px Georgia";
+  const fontFamily = 'px "Card Display", Georgia, serif';
+  ctx.font = "700 "+size+fontFamily;
   ctx.textAlign = "center";
-  ctx.fillText(text,375,y,maxWidth);
+  while (ctx.measureText(text).width>maxWidth && size>15) {
+    size -= 1;
+    ctx.font = "700 "+size+fontFamily;
+  }
+  ctx.fillText(text,x,y,maxWidth);
 }
 function description(ctx, value) {
-  let lines, size = 34;
+  let lines, size = 35;
   do {
-    ctx.font = size+"px Georgia";
+    ctx.font = '400 '+size+'px "Card Text", Arial, sans-serif';
     lines = [];
     let line = "";
     for (const word of value.split(/\s+/)) {
       const next = line ? line+" "+word : word;
-      if (line && ctx.measureText(next).width > 600) { lines.push(line); line = word; }
+      if (line && ctx.measureText(next).width > 610) { lines.push(line); line = word; }
       else line = next;
     }
     lines.push(line);
-    if (lines.length*size*1.2 <= 150 || size <= 12) break;
+    if (lines.length*size*1.19 <= 145 || size <= 12) break;
     size -= 2;
   } while (true);
-  ctx.fillStyle = "#30241f";
+  ctx.fillStyle = "#261e19";
   ctx.textAlign = "center";
-  lines.slice(0,Math.floor(150/(size*1.2))).forEach((line,i) => ctx.fillText(line,375,874+i*size*1.2,600));
+  ctx.textBaseline = "middle";
+  const visible=lines.slice(0,Math.floor(145/(size*1.19)));
+  visible.forEach((line,i) => ctx.fillText(line,375,917+(i-(visible.length-1)/2)*size*1.19,610));
+  ctx.textBaseline = "alphabetic";
 }
 function paint(ctx,group,card,image) {
-  ctx.fillStyle = group.color;
-  ctx.fillRect(0,0,750,1050);
-  ctx.strokeStyle = "#dabb86";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(24,24,702,1002);
-  ctx.strokeRect(38,38,674,974);
-  centered(ctx,String(group.value),108,65,200);
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(oval.x,oval.y,oval.rx,oval.ry,0,0,2*Math.PI);
-  ctx.clip();
   ctx.fillStyle = "#efe0c6";
   ctx.fillRect(0,0,750,1050);
   if (image) {
     const {width,height,maxX,maxY} = crop(card,image);
+    ctx.save();
+    ctx.beginPath();
+    if (christmasFrame) ctx.rect(oval.x-oval.rx,oval.y-oval.ry,oval.rx*2,oval.ry*2);
+    else ctx.ellipse(oval.x,oval.y,oval.rx,oval.ry,0,0,2*Math.PI);
+    ctx.clip();
     ctx.drawImage(image,oval.x-width/2+clamp(card.x,maxX)*oval.rx,
       oval.y-height/2+clamp(card.y,maxY)*oval.ry,width,height);
-  } else centered(ctx,"Add portrait",490,33,400,"#594633");
+    ctx.restore();
+  }
+  else centered(ctx,"Add portrait",490,33,400,"#594633");
+  if (christmasFrame) ctx.drawImage(christmasFrame,0,0,750,1050);
+  else {
+    ctx.strokeStyle = group.color;
+    ctx.lineWidth = 9;
+    ctx.strokeRect(13,13,724,1024);
+  }
+  ctx.save();
+  if (christmasFrame) {
+    ctx.shadowColor = "#1e0906";
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 2;
+  }
+  const ink=christmasFrame ? "#fff4d5" : "#482e26";
+  centered(ctx,String(group.value),141,84,95,ink,99);
+  if (group.type) centered(ctx,group.type.toUpperCase(),76,28,230,ink);
+  centered(ctx,card.name.toUpperCase(),141,51,300,ink);
   ctx.restore();
-  ctx.strokeStyle = "#dabb86";
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.ellipse(oval.x,oval.y,oval.rx,oval.ry,0,0,2*Math.PI);
-  ctx.stroke();
-  centered(ctx,card.name+(group.type ? " · "+group.type : ""),824,47,630);
-  ctx.fillStyle = "#fff7e7";
-  ctx.fillRect(55,838,640,170);
+  ctx.fillStyle = group.color;
+  ctx.fillRect(337,1000,76,4);
   description(ctx,group.description);
 }
 function cardCanvas() {
@@ -196,7 +211,7 @@ function renderEditor() {
   });
   const color = node("input");
   color.type = "color";
-  field(shared,"Template color",color,group.color,value => {
+  field(shared,"Ability panel accent",color,group.color,value => {
     group.color = value; previews.forEach(draw => draw()); save();
   });
   byId("cards").replaceChildren(...group.cards.map((card,index) => {
@@ -428,6 +443,12 @@ async function show(tab) {
 }
 byId("printGuide").onclick=async () => { await renderGuide(); window.print(); };
 async function start() {
+  if (document.fonts) await Promise.allSettled([
+    document.fonts.load('700 50px "Card Display"'),
+    document.fonts.load('400 34px "Card Text"')
+  ]);
+  try { christmasFrame=await loadPhoto({photo:"templates/christmas-frame.png"}); }
+  catch { status("The Christmas frame could not load. The editor is using its fallback."); }
   try {
     const saved=await transact("readonly",store=>store.get("deck"));
     if(Array.isArray(saved)) deck=saved;
