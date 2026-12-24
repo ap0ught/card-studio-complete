@@ -1,9 +1,9 @@
 "use strict";
 const initial = [
-  [8,"","Queen","Princess / Santa",["Roxy"],"If you play or discard {{card:8}}, you’re out of the round."],
-  [7,"","Prince","Countess / Mrs. Claus",["Louie"],"If your two cards are {{card:7}} and either {{card:6}} or a {{type:5}} card, play {{card:7}}. You may also play {{card:7}} voluntarily."],
+  [8,"","Queen","Princess / Santa",["Roxy"],"If you play or discard {{card:8:1}}, you’re out of the round."],
+  [7,"","Prince","Countess / Mrs. Claus",["Louie"],"If your two cards are {{card:7:1}} and either {{card:6:1}} or a {{type:5}} card, play {{card:7:1}}. You may also play {{card:7:1}} voluntarily."],
   [6,"","Advisor","King / Elf",["Asher"],"Trade your remaining hand card with another player’s hand card."],
-  [5,"Kahres","General","Prince / Toys",["Caralena","Charlie"],"Choose any player, including yourself. They discard their hand without applying its ability and draw a replacement. If the deck is empty, use the reserve. If they discard {{card:8}}, they are out and do not draw."],
+  [5,"Kahres","General","Prince / Toys",["Caralena","Charlie"],"Choose any player, including yourself. They discard their hand without applying its ability and draw a replacement. If the deck is empty, use the reserve. If they discard {{card:8:1}}, they are out and do not draw."],
   [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Other players’ card effects can’t affect you until the start of your next turn."],
   [3,"Kier","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in."],
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
@@ -204,13 +204,22 @@ function abilityText(group) {
   return resolveRuleText(group,group.description);
 }
 function resolveRuleText(group,value) {
-  let text=value;
+  return resolveDeckReferences(normalizeRuleReferences(group,value));
+}
+function normalizeRuleReferences(group,value) {
+  let text=value.replace(/\{\{card:([1-8])\}\}/g,"{{card:$1:1}}");
   // Recognize the original references in existing projects and backups.
   if(group.value===7) text=text.replace(/\b(Louie|Asher|Kahres?)\b/g,name=>({
-    Louie:"{{card:7}}",Asher:"{{card:6}}",Kahre:"{{type:5}}",Kahres:"{{type:5}}"
+    Louie:"{{card:7:1}}",Asher:"{{card:6:1}}",Kahre:"{{type:5}}",Kahres:"{{type:5}}"
   })[name]);
-  if(group.value===8 || group.value===5) text=text.replace(/\bRoxy\b/g,"{{card:8}}");
-  return resolveDeckReferences(text);
+  if(group.value===8 || group.value===5) text=text.replace(/\bRoxy\b/g,"{{card:8:1}}");
+  return text;
+}
+function normalizeDeckRules(groups) {
+  for(const group of groups) {
+    group.description=normalizeRuleReferences(group,group.description);
+    if(group.ruleSnippet!==undefined)group.ruleSnippet=normalizeRuleReferences(group,group.ruleSnippet);
+  }
 }
 function guideRules(group) {
   return group.ruleSnippet?.trim() ? resolveRuleText(group,group.ruleSnippet) : abilityText(group);
@@ -795,7 +804,7 @@ async function renderGuide() {
     guidePage("Values 4–3",...groups[4],...groups[5]),
     guidePage("Values 2–1",...groups[6],...groups[7]),
     guidePage("End of the round",node("p",end),node("p","Take one heart per delivered letter and keep your hearts between rounds. Reach 7 hearts with two players, 5 with three, or 4 with four.")),
-    guidePage("The reserve",node("p",resolveDeckReferences("If the rank-5 ability ({{type:5}}) requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards {{card:8}} leaves the round without drawing.")))];
+    guidePage("The reserve",node("p",resolveDeckReferences("If the rank-5 ability ({{type:5}}) requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards {{card:8:1}} leaves the round without drawing.")))];
   byId("guidePreview").replaceChildren(...pages.map(page=>page.cloneNode(true)));
   byId("guidePreview").querySelectorAll("canvas").forEach((canvas,index) => {
     const source=pages.flatMap(page=>[...page.querySelectorAll("canvas")])[index];
@@ -849,6 +858,7 @@ byId("restore").onchange=async event => {
     if (!confirm("Replace this browser’s deck and saved booklet with this backup?")) return;
     clearTimeout(pendingSave);
     const restoredExtras=migrateCarolers(project.extras??extraDefaults.map(extra=>({...extra})));
+    normalizeDeckRules(project.deck);
     await transact("readwrite",store=>store.put({deck:project.deck,gameTitle:project.gameTitle??"",extras:restoredExtras},"deck"));
     if(project.story===null) localStorage.removeItem(storyKey);
     else localStorage.setItem(storyKey,JSON.stringify(project.story));
@@ -900,6 +910,7 @@ async function initialize() {
   for (const group of deck) group.cards.forEach((card,index) => {
     if (!card.photo) card.photo=defaultPhoto(group.value,index);
   });
+  normalizeDeckRules(deck);
   byId("gameTitle").value=gameTitle;
   updateTitle();
   await Promise.all([assets,loadUploadedFrames()]);
