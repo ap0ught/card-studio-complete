@@ -95,12 +95,25 @@ async function cloudPhoto(slot,body) {
     options.headers["Content-Type"]="application/json";
     options.body=JSON.stringify(body);
   }
-  const response=await fetch("/api/portrait?slot="+encodeURIComponent(slot),options);
+  const query=slot===null ? "check=1" : "slot="+encodeURIComponent(slot);
+  const response=await fetch("/api/portrait?"+query,options);
   if (!response.ok) {
     const error=await response.json().catch(()=>null);
     throw new Error(error?.error || "The Vercel photo storage endpoint is unavailable.");
   }
   return response;
+}
+async function checkPhotoStorage(event) {
+  const button=event.currentTarget;
+  const output=byId("photoStorageStatus");
+  button.disabled=true;
+  output.textContent="Checking Vercel Blob…";
+  try {
+    const result=await (await cloudPhoto(null)).json();
+    if(result.connected!==true) throw new Error("Storage did not confirm the connection.");
+    output.textContent="Storage key accepted and Blob store is reachable.";
+  } catch(error) {output.textContent=error.message;}
+  finally {button.disabled=false;}
 }
 let christmasFrame = null;
 let noTypeFrame = null;
@@ -829,23 +842,35 @@ async function initialize() {
   }
   catch { status("Browser storage is unavailable. Use project backups to keep edits."); }
   await Promise.all([assets,loadUploadedFrames()]);
-  const sources = [
-    "https://images.zmangames.com/filer_public/a7/3c/a73cbf7a-7692-445f-9832-087776e5bef6/loveletterrulebook_small_.pdf#page=15",
-    "https://upload.snakesandlattes.com/rules/l/LetterstoSantaBoxed.pdf#page=12"
-  ];
+  const selectLinkedTemplate=()=>{
+    const index=deck.findIndex(group=>location.hash==="#template-"+group.value);
+    if(index<0)return false;
+    selected=index;
+    return true;
+  };
+  const openTemplate=()=>{
+    if(selectLinkedTemplate())show("deck").catch(error=>status(error.message));
+  };
   byId("research").replaceChildren(...deck.map(group=>{
     const row=node("p",group.value+" · ");
     group.research.split(/\s+\/\s+/).forEach((label,index)=>{
       if(index)row.append(" / ");
       const link=node("a",label);
-      link.href=sources[Math.min(index,sources.length-1)];
-      link.target="_blank";
-      link.rel="noopener noreferrer";
-      link.title=index ? "Letters to Santa rulebook" : "Classic Love Letter rulebook";
+      link.href="#template-"+group.value;
+      link.title="Open template "+group.value;
+      link.onclick=event=>{
+        if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if(location.hash!==link.hash) history.pushState(null,"",link.hash);
+        openTemplate();
+      };
       row.append(link);
     });
     return row;
   }));
+  window.addEventListener("hashchange",openTemplate);
+  byId("checkPhotoStorage").onclick=checkPhotoStorage;
+  selectLinkedTemplate();
   document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>show(button.dataset.tab).catch(error=>status(error.message)));
   await show("deck");
 }
