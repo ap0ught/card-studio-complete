@@ -121,10 +121,17 @@ const extraDefaults = [
   ["Title card","", "A Longest Night game · 2–4 players",titleArtwork],
   ["Free-form card","","",titleArtwork],
   ...[1,2,3,4].map(n=>["Cheat sheet "+n,"Deck Cheat Sheet","One envelope per card copy",""]),
-  ["Mayfields","The Mayfields","","templates/mayfields-family.jpg"],
-  ["Kiers","The Kiers","","templates/kiers-family.jpg"]
+  ["Mayfields","The Mayfield Carolers","","templates/mayfields-family.jpg"],
+  ["Kiers","The Kiers Carolers","","templates/kiers-family.jpg"]
 ].map(([label,heading,footer,photo])=>({label,heading,footer,photo}));
 let extras=extraDefaults.map(extra=>({...extra}));
+function migrateCarolers(items) {
+  return items.map((extra,index)=>{
+    const oldHeading=index===6 ? "The Mayfields" : index===7 ? "The Kiers" : null;
+    return extra.heading===oldHeading && extra.photo===extraDefaults[index].photo
+      ? {...extra,heading:extraDefaults[index].heading} : extra;
+  });
+}
 const oval = {x:375,y:480,rx:258,ry:319};
 function crop(card,image) {
   const scale = Math.max(2*oval.rx/image.width,2*oval.ry/image.height)*card.zoom;
@@ -259,10 +266,26 @@ function extraBorder(ctx) {
   ctx.lineWidth=1.5;
   ctx.strokeRect(32,32,686,986);
 }
+function paintCarolers(ctx,extra,image) {
+  ctx.fillStyle="#172825";ctx.fillRect(0,0,1050,750);
+  if(image){
+    const scale=Math.min(988/image.width,590/image.height);
+    const width=image.width*scale,height=image.height*scale;
+    ctx.drawImage(image,(1050-width)/2,390-height/2,width,height);
+  }
+  ctx.strokeStyle="#d9b47d";ctx.lineWidth=4;
+  ctx.strokeRect(22,22,1006,706);
+  ctx.lineWidth=1.5;ctx.strokeRect(32,32,986,686);
+  if(extra.heading)centered(ctx,extra.heading,85,46,936,"#fff4d5",525);
+  if(extra.footer){
+    ctx.fillStyle="#10151be8";ctx.fillRect(40,664,970,54);
+    centered(ctx,extra.footer,699,30,936,"#fff4d5",525);
+  }
+}
 function paintExtra(ctx,extra,image,index) {
   ctx.fillStyle="#172825"; ctx.fillRect(0,0,750,1050);
   if(image) {
-    const scale=index>=6 ? Math.min(676/image.width,800/image.height) : Math.max(750/image.width,1050/image.height);
+    const scale=Math.max(750/image.width,1050/image.height);
     ctx.drawImage(image,(750-image.width*scale)/2,(1050-image.height*scale)/2,image.width*scale,image.height*scale);
   }
   extraBorder(ctx);
@@ -303,9 +326,12 @@ function paintCheatSheet(ctx,extra) {
 function renderExtras() {
   byId("extraCards").replaceChildren(...extras.map((extra,index)=>{
     const panel=node("section"); panel.className="individual";
-    const canvas=cardCanvas(),ctx=canvas.getContext("2d");
+    const canvas=cardCanvas();
+    const landscape=index>=6;
+    if(landscape){canvas.width=1050;canvas.height=750;canvas.style.aspectRatio="7 / 5";}
+    const ctx=canvas.getContext("2d");
     let image=null,revision=0;
-    const draw=()=>paintExtra(ctx,extra,image,index);
+    const draw=()=>landscape ? paintCarolers(ctx,extra,image) : paintExtra(ctx,extra,image,index);
     async function redraw() {
       const current=++revision;
       const next=await loadPhoto(extra);
@@ -566,7 +592,12 @@ async function renderExports() {
       const image=await loadPhoto(extra || card);
       const x=315+(index%3)*810, y=120+Math.floor(index/3)*1110;
       ctx.save(); ctx.translate(x,y);
-      if(extra) paintExtra(ctx,extra,image,extraIndex);
+      if(extra && extraIndex>=6){
+        ctx.translate(750,0);
+        ctx.rotate(Math.PI/2);
+        paintCarolers(ctx,extra,image);
+      }
+      else if(extra) paintExtra(ctx,extra,image,extraIndex);
       else paint(ctx,group,card,image);
       ctx.restore();
       marks(ctx,x,y);
@@ -656,7 +687,7 @@ byId("restore").onchange=async event => {
     if(check?.status===422) throw new Error("This backup does not match the deployed deck format.");
     if (!confirm("Replace this browser’s deck and saved booklet with this backup?")) return;
     clearTimeout(pendingSave);
-    const restoredExtras=project.extras??extraDefaults.map(extra=>({...extra}));
+    const restoredExtras=migrateCarolers(project.extras??extraDefaults.map(extra=>({...extra})));
     await transact("readwrite",store=>store.put({deck:project.deck,gameTitle:project.gameTitle??"",extras:restoredExtras},"deck"));
     if(project.story===null) localStorage.removeItem(storyKey);
     else localStorage.setItem(storyKey,JSON.stringify(project.story));
@@ -695,7 +726,7 @@ async function initialize() {
     if(Array.isArray(saved)) deck=saved;
     else if(saved) {
       ({deck,gameTitle}=saved);
-      if(validExtras(saved.extras)) extras=saved.extras;
+      if(validExtras(saved.extras)) extras=migrateCarolers(saved.extras);
     }
     for (const group of deck) group.cards.forEach((card,index) => {
       if (!card.photo) card.photo=defaultPhoto(group.value,index);
