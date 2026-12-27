@@ -61,7 +61,7 @@ endobj
 endobj
 5 0 obj
 <<
-/Length 12992
+/Length 12998
 >>
 stream
 1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
@@ -203,7 +203,7 @@ q
 1 0 0 1 13 84.5 cm
 q
 .192157 .156863 .12549 rg
-BT 1 0 0 1 0 43.5 Tm /F3 9 Tf 10.5 TL (Choose any player, including yourself. They) Tj T* (discard their hand without applying its) Tj T* (ability and draw a replacement. If the deck is) Tj T* (empty, use the reserve. If they discard Roxy,) Tj T* (they are out and do not draw.) Tj T* ET
+BT 1 0 0 1 0 43.5 Tm /F3 9 Tf 10.5 TL (Choose any player, including yourself. They) Tj T* (discard their hand without applying its) Tj T* (ability and draw a replacement. If the deck is) Tj T* (empty, use the reserve. If they discard Roxie,) Tj T* (they are out and do not draw.) Tj T* ET
 Q
 Q
 q
@@ -249,14 +249,14 @@ q
 1 0 0 1 13 232 cm
 q
 .32549 .176471 .219608 rg
-BT 1 0 0 1 0 1 Tm /F2 11 Tf 12 TL (8 \267 Roxy \227 Queen) Tj T* ET
+BT 1 0 0 1 0 1 Tm /F2 11 Tf 12 TL (8 \267 Roxie \227 Queen) Tj T* ET
 Q
 Q
 q
 1 0 0 1 13 207 cm
 q
 .192157 .156863 .12549 rg
-BT 1 0 0 1 0 12 Tm /F3 9 Tf 10.5 TL -0.107889 Tw (If you play or discard Roxy, you\222re out of the) Tj T* 0 Tw (round.) Tj T* ET
+BT 1 0 0 1 0 12 Tm /F3 9 Tf 10.5 TL -0.107889 Tw (If you play or discard Roxie, you\222re out of the) Tj T* 0 Tw (round.) Tj T* ET
 Q
 Q
 q
@@ -268,7 +268,7 @@ Q
 Q
 .192157 .156863 .12549 rg
 BT /F3 7 Tf 8.4 TL ET
-BT 1 0 0 1 19.4155 162 Tm (Roxy) Tj T* ET
+BT 1 0 0 1 19.4155 162 Tm (Roxie) Tj T* ET
 q
 1 0 0 1 13 141 cm
 q
@@ -487,7 +487,7 @@ q
 1 0 0 1 13 160 cm
 q
 .192157 .156863 .12549 rg
-BT 1 0 0 1 0 75 Tm /F3 9 Tf 10.5 TL (If only one courier remains, they deliver) Tj T* (their letter. Otherwise, finish the turn in) Tj T* (which the last card is drawn. Every) Tj T* (remaining courier reveals their hand card.) Tj T* (Highest value wins. Break ties by the total) Tj T* (value of cards each tied courier discarded. If) Tj T* (still tied, each tied courier delivers a letter to) Tj T* (Queen Roxy and takes one heart.) Tj T* ET
+BT 1 0 0 1 0 75 Tm /F3 9 Tf 10.5 TL (If only one courier remains, they deliver) Tj T* (their letter. Otherwise, finish the turn in) Tj T* (which the last card is drawn. Every) Tj T* (remaining courier reveals their hand card.) Tj T* (Highest value wins. Break ties by the total) Tj T* (value of cards each tied courier discarded. If) Tj T* (still tied, each tied courier delivers a letter to) Tj T* (Queen Roxie and takes one heart.) Tj T* ET
 Q
 Q
 q
@@ -520,7 +520,7 @@ q
 1 0 0 1 13 191.5 cm
 q
 .192157 .156863 .12549 rg
-BT 1 0 0 1 0 43.5 Tm /F3 9 Tf 10.5 TL (If the rank-5 ability \(Kahre\) requires a) Tj T* (replacement and the draw pile is empty,) Tj T* (draw the face-down reserve. A player who) Tj T* (discards Roxy leaves the round without) Tj T* (drawing.) Tj T* ET
+BT 1 0 0 1 0 43.5 Tm /F3 9 Tf 10.5 TL (If the rank-5 ability \(Kahre\) requires a) Tj T* (replacement and the draw pile is empty,) Tj T* (draw the face-down reserve. A player who) Tj T* (discards Roxie leaves the round without) Tj T* (drawing.) Tj T* ET
 Q
 Q
 BT /F3 8 Tf 9.6 TL ET
@@ -848,26 +848,26 @@ xref
 0000000379 00000 n 
 0000000428 00000 n 
 0000001416 00000 n 
-0000014461 00000 n 
-0000014512 00000 n 
-0000014619 00000 n 
-0000014727 00000 n 
-0000014836 00000 n 
-0000747785 00000 n 
-0001474800 00000 n 
-0002065426 00000 n 
-0002766362 00000 n 
-0003604072 00000 n 
-0004261412 00000 n 
-0005025253 00000 n 
-0005683657 00000 n 
-0006457200 00000 n 
-0007192269 00000 n 
-0007882113 00000 n 
-0008711862 00000 n 
-0009372703 00000 n 
-0010179412 00000 n 
-0011024160 00000 n 
+0000014467 00000 n 
+0000014518 00000 n 
+0000014625 00000 n 
+0000014733 00000 n 
+0000014842 00000 n 
+0000747791 00000 n 
+0001474806 00000 n 
+0002065432 00000 n 
+0002766368 00000 n 
+0003604078 00000 n 
+0004261418 00000 n 
+0005025259 00000 n 
+0005683663 00000 n 
+0006457206 00000 n 
+0007192275 00000 n 
+0007882119 00000 n 
+0008711868 00000 n 
+0009372709 00000 n 
+0010179418 00000 n 
+0011024166 00000 n 
 trailer
 <<
 /Size 26
@@ -875,5 +875,5 @@ trailer
 /Info 1 0 R
 >>
 startxref
-11756595
+11756601
 %%EOF

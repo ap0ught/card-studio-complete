@@ -1,6 +1,6 @@
 "use strict";
 const initial = [
-  [8,"","Queen","Princess / Santa",["Roxy"],"If you play or discard {{card:8:1}}, you’re out of the round."],
+  [8,"","Queen","Princess / Santa",["Roxie"],"If you play or discard {{card:8:1}}, you’re out of the round."],
   [7,"","Prince","Countess / Mrs. Claus",["Louie"],"If your two cards are {{card:7:1}} and either {{card:6:1}} or a {{type:5}} card, play {{card:7:1}}. You may also play {{card:7:1}} voluntarily."],
   [6,"","Advisor","King / Elf",["Asher"],"Trade your remaining hand card with another player’s hand card."],
   [5,"Kahres","General","Prince / Toys",["Caralena","Charlie"],"Choose any player, including yourself. They discard their hand without applying its ability and draw a replacement. If the deck is empty, use the reserve. If they discard {{card:8:1}}, they are out and do not draw."],
@@ -231,7 +231,7 @@ function normalizeRuleReferences(group,value) {
   if(group.value===7) text=text.replace(/\b(Louie|Asher|Kahres?)\b/g,name=>({
     Louie:"{{card:7:1}}",Asher:"{{card:6:1}}",Kahre:"{{type:5}}",Kahres:"{{type:5}}"
   })[name]);
-  if(group.value===8 || group.value===5) text=text.replace(/\bRoxy\b/g,"{{card:8:1}}");
+  if(group.value===8 || group.value===5) text=text.replace(/\bRox(?:y|ie)\b/g,"{{card:8:1}}");
   return text;
 }
 function normalizeDeckRules(groups) {
@@ -668,6 +668,11 @@ function updateDefaultTypeSpelling(groups) {
   for(const group of groups) {
     if(group.value===1 && group.type==="Pastimes") group.type="Past times";
     if(group.value===3 && group.type==="Kiers") group.type="Kier";
+    if(group.value===8) {
+      for(const card of group.cards) {
+        if(card.name==="Roxy") card.name="Roxie";
+      }
+    }
   }
 }
 async function loadPublishedDefaults() {
@@ -1003,7 +1008,7 @@ async function renderGuide() {
   }));
   const setup="Set aside one card face down as the reserve. With two players, set three additional cards aside face up. Deal one card to each player.";
   const turns="Draw one, then play one and resolve its ability. A protected player can’t be chosen by another player’s ability. If no eligible opponent exists for an opponent-only effect, it has no effect.";
-  const end="If only one courier remains, they deliver their letter. Otherwise, finish the turn in which the last card is drawn. Every remaining courier reveals their hand card. Highest value wins. Break ties by the total value of cards each tied courier discarded. If still tied, each tied courier delivers a letter to Queen Roxy and takes one heart.";
+  const end="If only one courier remains, they deliver their letter. Otherwise, finish the turn in which the last card is drawn. Every remaining courier reveals their hand card. Highest value wins. Break ties by the total value of cards each tied courier discarded. If still tied, each tied courier delivers a letter to Queen Roxie and takes one heart.";
   const pages=[guidePage(displayTitle(),node("p","Card Guide · 2–4 players"),node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night.")),
     guidePage("Setup",node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns)),
     guidePage("Values 8–7",...groups[0],...groups[1]),
@@ -1108,6 +1113,7 @@ async function initialize() {
     status("Browser storage is unavailable. Use project backups to keep edits.");
     return null;
   });
+  let renamedQueen=false;
   if(!saved) await loadPublishedDefaults();
   else {
     if(Array.isArray(saved)) deck=saved;
@@ -1116,6 +1122,7 @@ async function initialize() {
       gameTitle=applyDefaultGameTitle(gameTitle);
       if(validExtras(saved.extras)) extras=migrateExtras(saved.extras);
     }
+    renamedQueen=deck.some(group=>group.value===8 && group.cards.some(card=>card.name==="Roxy"));
     updateDefaultTypeSpelling(deck);
   }
   gameTitle=applyDefaultGameTitle(gameTitle);
@@ -1125,7 +1132,7 @@ async function initialize() {
   normalizeDeckRules(deck);
   byId("gameTitle").value=gameTitle;
   updateTitle();
-  if(saved && !Array.isArray(saved) && saved.gameTitle!==gameTitle) await saveProject();
+  if(saved && (renamedQueen || (!Array.isArray(saved) && saved.gameTitle!==gameTitle))) await saveProject();
   await Promise.all([assets,loadUploadedFrames()]);
   const selectLinkedTemplate=()=>{
     const index=deck.findIndex(group=>location.hash==="#template-"+group.value);

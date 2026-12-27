@@ -4,11 +4,11 @@ The default game title is **Letters to Roxie**. Mayfield Hall is the setting, an
 
 ## The game
 
-On the Longest Night, Queen Roxy opens the royal post and declares that whoever delivers the most letters will earn her favor for a full year, from this Longest Night to the next. She records each delivery in the royal ledger. Kitchen deliveries do not count, a provision Prince Louie takes personally.
+On the Longest Night, Queen Roxie opens the royal post and declares that whoever delivers the most letters will earn her favor for a full year, from this Longest Night to the next. She records each delivery in the royal ledger. Kitchen deliveries do not count, a provision Prince Louie takes personally.
 
 This family photo card game is for 2–4 players. Draw a card, play one of your two cards, and resolve its ability. Your aim is to stay in the round and finish with the highest card still in play, or be the last player remaining. Each round winner delivers one letter and takes one heart. The Card Guide covers setup, scoring, and the face-down reserve used when Kahres requires a replacement and the draw pile is empty.
 
-When the draw pile runs out, finish the current turn. If more than one courier remains, each reveals the card left in their hand. The highest value delivers a letter to Queen Roxy and earns one heart. Among tied couriers, compare the total value of discarded cards. If they are still tied, each tied courier delivers a letter and earns one heart.
+When the draw pile runs out, finish the current turn. If more than one courier remains, each reveals the card left in their hand. The highest value delivers a letter to Queen Roxie and earns one heart. Among tied couriers, compare the total value of discarded cards. If they are still tied, each tied courier delivers a letter and earns one heart.
 
 ## In the bag
 
@@ -18,7 +18,7 @@ When the draw pile runs out, finish the current turn. If more than one courier r
 
 | Value | Card or type | Cards | Card Guide title |
 |---:|---|---|---|
-| 8 | Roxy | Roxy | Queen |
+| 8 | Roxie | Roxie | Queen |
 | 7 | Louie | Louie | Prince |
 | 6 | Asher | Asher | Advisor |
 | 5 | Kahres | Caralena, Charlie | General |
