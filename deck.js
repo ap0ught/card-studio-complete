@@ -7,7 +7,7 @@ const initial = [
   [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Other players’ card effects can’t affect you until the start of your next turn."],
   [3,"Kier","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in."],
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
-  [1,"Past times","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round."]
+  [1,"Pastimes","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round."]
 ];
 const defaultGameTitle = "Letters to Roxie";
 let gameTitle = defaultGameTitle;
@@ -666,7 +666,7 @@ function templateHeading(group) {
 }
 function updateDefaultTypeSpelling(groups) {
   for(const group of groups) {
-    if(group.value===1 && group.type==="Pastimes") group.type="Past times";
+    if(group.value===1 && (group.type==="Past times" || group.type==="Past Times")) group.type="Pastimes";
     if(group.value===3 && group.type==="Kiers") group.type="Kier";
     if(group.value===8) {
       for(const card of group.cards) {
@@ -1113,7 +1113,7 @@ async function initialize() {
     status("Browser storage is unavailable. Use project backups to keep edits.");
     return null;
   });
-  let renamedQueen=false;
+  let migratedDefaults=false;
   if(!saved) await loadPublishedDefaults();
   else {
     if(Array.isArray(saved)) deck=saved;
@@ -1122,7 +1122,10 @@ async function initialize() {
       gameTitle=applyDefaultGameTitle(gameTitle);
       if(validExtras(saved.extras)) extras=migrateExtras(saved.extras);
     }
-    renamedQueen=deck.some(group=>group.value===8 && group.cards.some(card=>card.name==="Roxy"));
+    migratedDefaults=deck.some(group=>
+      (group.value===1 && (group.type==="Past times" || group.type==="Past Times")) ||
+      (group.value===8 && group.cards.some(card=>card.name==="Roxy"))
+    );
     updateDefaultTypeSpelling(deck);
   }
   gameTitle=applyDefaultGameTitle(gameTitle);
@@ -1132,7 +1135,7 @@ async function initialize() {
   normalizeDeckRules(deck);
   byId("gameTitle").value=gameTitle;
   updateTitle();
-  if(saved && (renamedQueen || (!Array.isArray(saved) && saved.gameTitle!==gameTitle))) await saveProject();
+  if(saved && (migratedDefaults || (!Array.isArray(saved) && saved.gameTitle!==gameTitle))) await saveProject();
   await Promise.all([assets,loadUploadedFrames()]);
   const selectLinkedTemplate=()=>{
     const index=deck.findIndex(group=>location.hash==="#template-"+group.value);
