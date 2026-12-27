@@ -378,6 +378,45 @@ function cartouche(ctx,text,y,width,height,size,color) {
   centered(ctx,text,y+size*.33,size,width-62,extraTextInk(color));
   ctx.restore();
 }
+function paintTitleCartouche(ctx,extra) {
+  const text=displayTitle();
+  if(!text)return;
+  const color=extra.color || "#60232c";
+  const y=175,width=640,height=280;
+  const left=375-width/2,right=375+width/2;
+  goldScroll(ctx,left+8,y,-1,1.7);goldScroll(ctx,right-8,y,1,1.7);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(left,y);
+  ctx.bezierCurveTo(left+20,y-7,left+3,y-height/2,left+55,y-height/2);
+  ctx.quadraticCurveTo(375,y-height/2-17,right-55,y-height/2);
+  ctx.bezierCurveTo(right-3,y-height/2,right-20,y-7,right,y);
+  ctx.bezierCurveTo(right-20,y+7,right-3,y+height/2,right-55,y+height/2);
+  ctx.quadraticCurveTo(375,y+height/2+15,left+55,y+height/2);
+  ctx.bezierCurveTo(left+3,y+height/2,left+20,y+7,left,y);
+  ctx.closePath();
+  ctx.shadowColor="#100b08aa";ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+  ctx.fillStyle=color;ctx.fill();
+  ctx.shadowColor="transparent";
+  ctx.strokeStyle="#75501e";ctx.lineWidth=7;ctx.stroke();
+  ctx.strokeStyle="#e8c583";ctx.lineWidth=2.6;ctx.stroke();
+  const ink=extraTextInk(color);
+  const maxWidth=width-100,maxBlock=height-80;
+  const fontFamily='px "Card Display", Georgia, serif';
+  let size=96,lines=[];
+  ctx.fillStyle=ink;ctx.textAlign="center";
+  do {
+    ctx.font="700 "+size+fontFamily;
+    lines=wrapText(ctx,text,maxWidth);
+    const tooWide=lines.some(line=>ctx.measureText(line).width>maxWidth);
+    if(!tooWide && lines.length*size*1.12<=maxBlock) break;
+    size-=2;
+  } while(size>28);
+  const lineHeight=size*1.12;
+  const start=y-((lines.length-1)*lineHeight)/2+size*.33;
+  for(const [index,line] of lines.entries()) ctx.fillText(line,375,start+index*lineHeight,maxWidth);
+  ctx.restore();
+}
 const extraBaseColor="#172825";
 function extraTextInk(color) {
   const value=parseInt(color.slice(1),16);
@@ -471,7 +510,8 @@ function paintExtra(ctx,extra,image,index) {
     paintCheatSheet(ctx,extra);
     return;
   }
-  cartouche(ctx,index===0?displayTitle():extra.heading,108,573,76,56,extra.color || "#60232c");
+  if(index===0) paintTitleCartouche(ctx,extra);
+  else cartouche(ctx,extra.heading,108,573,76,56,extra.color || "#60232c");
   cartouche(ctx,extra.footer,980,548,50,30,extra.color || "#60232c");
 }
 function paintCheatSheet(ctx,extra) {
