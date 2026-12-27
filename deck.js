@@ -9,8 +9,13 @@ const initial = [
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
   [1,"Past times","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round."]
 ];
-let gameTitle = "";
-const displayTitle = () => gameTitle.trim() || "Untitled game";
+const defaultGameTitle = "Letters to Roxie";
+let gameTitle = defaultGameTitle;
+const displayTitle = () => gameTitle.trim() || defaultGameTitle;
+function applyDefaultGameTitle(title) {
+  const value = (title??"").trim();
+  return !value || value==="Untitled game" || value==="Letters for Favor" ? defaultGameTitle : title;
+}
 const colors = ["#53364e","#4b596c","#3c5a53","#674a34","#5c3940","#405969","#4c536e","#655031"];
 const defaultPhoto = (value,index) => "portraits/"+value+"-"+index+".jpg";
 const isDefaultPhoto = photo => /^portraits\/(?:[678]-0|[2345]-[01]|1-[0-4])\.jpg$/.test(photo);
@@ -675,7 +680,7 @@ async function loadPublishedDefaults() {
       return;
     }
     deck=project.deck;
-    gameTitle=project.gameTitle??"";
+    gameTitle=applyDefaultGameTitle(project.gameTitle);
     if(project.extras)extras=migrateExtras(project.extras);
   } catch {
     status("The published defaults could not load. Using the built-in deck.");
@@ -1108,16 +1113,19 @@ async function initialize() {
     if(Array.isArray(saved)) deck=saved;
     else {
       ({deck,gameTitle}=saved);
+      gameTitle=applyDefaultGameTitle(gameTitle);
       if(validExtras(saved.extras)) extras=migrateExtras(saved.extras);
     }
     updateDefaultTypeSpelling(deck);
   }
+  gameTitle=applyDefaultGameTitle(gameTitle);
   for (const group of deck) group.cards.forEach((card,index) => {
     if (!card.photo) card.photo=defaultPhoto(group.value,index);
   });
   normalizeDeckRules(deck);
   byId("gameTitle").value=gameTitle;
   updateTitle();
+  if(saved && !Array.isArray(saved) && saved.gameTitle!==gameTitle) await saveProject();
   await Promise.all([assets,loadUploadedFrames()]);
   const selectLinkedTemplate=()=>{
     const index=deck.findIndex(group=>location.hash==="#template-"+group.value);

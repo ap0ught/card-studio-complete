@@ -1,6 +1,6 @@
 # Mayfield Hall · Deck Studio
 
-The game title is open. Mayfield Hall is the setting, and the editor displays **Untitled game** until you enter a title.
+The default game title is **Letters to Roxie**. Mayfield Hall is the setting, and you can change the title in the editor.
 
 ## The game
 
