@@ -219,11 +219,26 @@ function normalizeDeckRules(groups) {
   for(const group of groups) {
     group.description=normalizeRuleReferences(group,group.description);
     if(group.ruleSnippet!==undefined)group.ruleSnippet=normalizeRuleReferences(group,group.ruleSnippet);
+    if(group.referenceDescription!==undefined)group.referenceDescription=normalizeRuleReferences(group,group.referenceDescription);
     delete group.flavorText;
   }
 }
 function guideRules(group) {
   return group.ruleSnippet?.trim() ? resolveRuleText(group,group.ruleSnippet) : abilityText(group);
+}
+function referenceText(group) {
+  return group.referenceDescription?.trim() ? resolveRuleText(group,group.referenceDescription) : abilityText(group);
+}
+function wrapText(ctx,value,maxWidth) {
+  const lines=[];
+  let line="";
+  for(const word of value.split(/\s+/).filter(Boolean)) {
+    const next=line ? line+" "+word : word;
+    if(line && ctx.measureText(next).width>maxWidth) { lines.push(line); line=word; }
+    else line=next;
+  }
+  if(line) lines.push(line);
+  return lines;
 }
 function description(ctx, value) {
   let lines, size = 35;
@@ -394,34 +409,46 @@ function paintCheatSheet(ctx,extra) {
   cartouche(ctx,extra.heading,89,548,65,50,ribbon);
   ctx.fillStyle="#f7e8c8"; ctx.fillRect(51,141,648,829);
   ctx.strokeStyle="#c79b5c";ctx.lineWidth=4;ctx.strokeRect(51,141,648,829);
-  const headings=[["Number",96],["Name",202],["Card Names",399],["Envelopes",606]];
+  const headings=[["Number",96],["Name",198],["Description",398],["Envelopes",611]];
   ctx.fillStyle="#652832";ctx.fillRect(51,141,648,49);
-  for(const [heading,x] of headings) centered(ctx,heading,174,23,138,"#fff4d5",x);
+  for(const [heading,x] of headings) centered(ctx,heading,174,23,150,"#fff4d5",x);
   ctx.fillStyle="#c7ac80";
-  for(const x of [139,271,526]) ctx.fillRect(x,190,1,780);
+  for(const x of [139,257,526]) ctx.fillRect(x,190,1,780);
   for(const [index,group] of deck.entries()) {
     const y=238+index*97;
     const label=group.type || group.cards[0].name;
     if(index%2===1){ctx.fillStyle="#eedbb6";ctx.fillRect(53,y-48,644,97);}
-    for(const x of [139,271,526]) {
+    for(const x of [139,257,526]) {
       ctx.fillStyle="#c7ac80";ctx.fillRect(x,y-48,1,97);
     }
     ctx.fillStyle="#662934";ctx.strokeStyle="#b88b50";ctx.lineWidth=2.5;
     ctx.beginPath();ctx.arc(96,y,24,0,Math.PI*2);ctx.fill();ctx.stroke();
     centered(ctx,String(group.value),y+9,30,38,"#fff4d5",96);
-    centered(ctx,label,y+7,26,118,"#32211b",204);
+    centered(ctx,label,y-8,22,108,"#32211b",198);
     ctx.fillStyle="#32211b";ctx.textAlign="center";ctx.textBaseline="middle";
     const names=group.cards.map(card=>card.name);
-    const lines=[];
-    for(let i=0;i<names.length;i+=2)lines.push(names.slice(i,i+2).join(" · "));
-    let size=29;
+    const nameLines=[];
+    for(let i=0;i<names.length;i+=2) nameLines.push(names.slice(i,i+2).join(" · "));
+    let nameSize=15;
+    do {
+      ctx.font=`400 ${nameSize}px "Card Text", Arial, sans-serif`;
+      if(nameLines.every(line=>ctx.measureText(line).width<=108) || nameSize<=11) break;
+      nameSize--;
+    } while(true);
+    nameLines.forEach((line,lineIndex)=>ctx.fillText(line,198,y+10+(lineIndex-(nameLines.length-1)/2)* (nameSize+1),108));
+    const copy=referenceText(group);
+    let size=16;
+    let lines=[];
     do {
       ctx.font=`400 ${size}px "Card Text", Arial, sans-serif`;
-      if(lines.every(line=>ctx.measureText(line).width<=239) || size<=18)break;
+      lines=wrapText(ctx,copy,250);
+      if(lines.length*(size+2)<=84 || size<=11) break;
       size--;
     } while(true);
-    const leading=size+1;
-    lines.forEach((line,index)=>ctx.fillText(line,398.5,y+(index-(lines.length-1)/2)*leading,239));
+    const visible=lines.slice(0,Math.max(1,Math.floor(84/(size+2))));
+    const leading=size+2;
+    ctx.fillStyle="#32211b";ctx.textAlign="left";ctx.textBaseline="middle";
+    visible.forEach((line,lineIndex)=>ctx.fillText(line,269,y+(lineIndex-(visible.length-1)/2)*leading,250));
     ctx.textBaseline="alphabetic";
     envelopes(ctx,group.cards.length,611,y);
     if(index<deck.length-1) {
@@ -594,6 +621,15 @@ function renderEditor() {
     group.description = value; previews.forEach(draw => draw()); save();
   });
   shared.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2. Card slots are numbered from 1."));
+  const referencePanel=node("section");
+  referencePanel.append(node("h3","Reference card"));
+  shared.append(referencePanel);
+  const reference=node("textarea");
+  reference.rows=4;
+  field(referencePanel,"Reference card description",reference,group.referenceDescription?.trim() ? group.referenceDescription : group.description,value=>{
+    group.referenceDescription=value;save();
+  });
+  referencePanel.append(node("small","Leave the reference card description blank to use the shared ability on the cheat sheets."));
   const rulesPanel=node("section");
   rulesPanel.append(node("h3","Card Guide"));
   shared.append(rulesPanel);
@@ -868,6 +904,7 @@ function validProject(project) {
       (group.frameLayout===undefined || ["auto","type","name"].includes(group.frameLayout)) &&
       (group.frameArtwork===undefined || isFrameUpload(group.frameArtwork)) &&
       (group.ruleSnippet===undefined || typeof group.ruleSnippet==="string") &&
+      (group.referenceDescription===undefined || typeof group.referenceDescription==="string") &&
       (group.flavorText===undefined || typeof group.flavorText==="string") &&
       Array.isArray(group.cards) && group.cards.length===initial[i][4].length &&
       group.cards.every(card=>typeof card?.name==="string" && typeof card.photo==="string" &&
