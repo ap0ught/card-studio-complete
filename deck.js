@@ -4,10 +4,10 @@ const initial = [
   [7,"","Prince","Countess / Mrs. Claus",["Louie"],"If your two cards are {{card:7:1}} and either {{card:6:1}} or a {{type:5}} card, play {{card:7:1}}. You may also play {{card:7:1}} voluntarily."],
   [6,"","Advisor","King / Elf",["Asher"],"Trade your remaining hand card with another player’s hand card."],
   [5,"Kahres","General","Prince / Toys",["Caralena","Charlie"],"Choose any player, including yourself. They discard their hand without applying its ability and draw a replacement. If the deck is empty, use the reserve. If they discard {{card:8:1}}, they are out and do not draw."],
-  [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Other players’ card effects can’t affect you until the start of your next turn."],
-  [3,"Kier","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in."],
+  [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Until your next turn, card effects cannot target you."],
+  [3,"Kier","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Secretly compare your hand with another player. The player with the weaker hand is eliminated."],
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
-  [1,"Pastimes","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round."]
+  [1,"Pastimes","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose one player. Say a card name other than {{type:1}}. If the chosen player holds that card, they are eliminated."]
 ];
 const defaultGameTitle = "Letters to Roxie";
 let gameTitle = defaultGameTitle;
@@ -698,6 +698,18 @@ function updateDefaultTypeSpelling(groups) {
     }
   }
 }
+const previousDefaultAbilities={
+  1:["Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round.","Choose another player and guess their card value from 2 through 8. If you're right, they're out of the round."],
+  3:["Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in.","Privately compare your remaining card with another player's. The lower value is out of the round. On a tie, both stay in."],
+  4:["Other players’ card effects can’t affect you until the start of your next turn.","Other players' card effects can't affect you until the start of your next turn."]
+};
+function updateDefaultAbilityText(groups) {
+  for(const group of groups) {
+    const previous=previousDefaultAbilities[group.value];
+    const next=initial.find(entry=>entry[0]===group.value)?.[5];
+    if(previous && next && previous.includes(group.description)) group.description=next;
+  }
+}
 async function loadPublishedDefaults() {
   try {
     const response=await fetch("published-defaults.json",{signal:AbortSignal.timeout(5000)});
@@ -1100,7 +1112,7 @@ byId("restore").onchange=async event => {
     const restoredExtras=migrateExtras(project.extras??extraDefaults.map(extra=>({...extra})));
     normalizeDeckRules(project.deck);
     await transact("readwrite",store=>store.put({deck:project.deck,gameTitle:project.gameTitle??"",extras:restoredExtras},"deck"));
-    deck=project.deck; updateDefaultTypeSpelling(deck);
+    deck=project.deck; updateDefaultTypeSpelling(deck); updateDefaultAbilityText(deck);
     extras=restoredExtras; gameTitle=project.gameTitle??""; byId("gameTitle").value=gameTitle; updateTitle();
     photos.clear();
     await loadUploadedFrames();
@@ -1149,9 +1161,11 @@ async function initialize() {
     }
     migratedDefaults=deck.some(group=>
       (group.value===1 && (group.type==="Past times" || group.type==="Past Times")) ||
-      (group.value===8 && group.cards.some(card=>card.name==="Roxy"))
+      (group.value===8 && group.cards.some(card=>card.name==="Roxy")) ||
+      previousDefaultAbilities[group.value]?.includes(group.description)
     );
     updateDefaultTypeSpelling(deck);
+    updateDefaultAbilityText(deck);
   }
   gameTitle=applyDefaultGameTitle(gameTitle);
   for (const group of deck) group.cards.forEach((card,index) => {

@@ -61,7 +61,7 @@ endobj
 endobj
 5 0 obj
 <<
-/Length 12996
+/Length 12933
 >>
 stream
 1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
@@ -92,7 +92,7 @@ q
 1 0 0 1 13 207 cm
 q
 .192157 .156863 .12549 rg
-BT 1 0 0 1 0 12 Tm /F3 9 Tf 10.5 TL (Other players\222 card effects can\222t affect you) Tj T* (until the start of your next turn.) Tj T* ET
+BT 1 0 0 1 0 12 Tm /F3 9 Tf 10.5 TL (Until your next turn, card effects cannot) Tj T* (target you.) Tj T* ET
 Q
 Q
 q
@@ -126,7 +126,7 @@ q
 1 0 0 1 13 105.5 cm
 q
 .192157 .156863 .12549 rg
-BT 1 0 0 1 0 22.5 Tm /F3 9 Tf 10.5 TL (Privately compare your remaining card with) Tj T* (another player\222s. The lower value is out of) Tj T* (the round. On a tie, both stay in.) Tj T* ET
+BT 1 0 0 1 0 22.5 Tm /F3 9 Tf 10.5 TL (Secretly compare your hand with another) Tj T* (player. The player with the weaker hand) Tj T* (is eliminated.) Tj T* ET
 Q
 Q
 q
@@ -411,7 +411,7 @@ q
 1 0 0 1 13 116 cm
 q
 .192157 .156863 .12549 rg
-BT 1 0 0 1 0 22.5 Tm /F3 9 Tf 10.5 TL (Choose another player and guess their card) Tj T* (value from 2 through 8. If you\222re right,) Tj T* (they\222re out of the round.) Tj T* ET
+BT 1 0 0 1 0 22.5 Tm /F3 9 Tf 10.5 TL (Choose one player. Say a card name other) Tj T* (than Pastimes. If the chosen player holds) Tj T* (that card, they are eliminated.) Tj T* ET
 Q
 Q
 q
@@ -848,26 +848,26 @@ xref
 0000000379 00000 n 
 0000000428 00000 n 
 0000001416 00000 n 
-0000014465 00000 n 
-0000014516 00000 n 
-0000014623 00000 n 
-0000014731 00000 n 
-0000014840 00000 n 
-0000747789 00000 n 
-0001474804 00000 n 
-0002065430 00000 n 
-0002766366 00000 n 
-0003604076 00000 n 
-0004261416 00000 n 
-0005025257 00000 n 
-0005683661 00000 n 
-0006457204 00000 n 
-0007192273 00000 n 
-0007882117 00000 n 
-0008711866 00000 n 
-0009372707 00000 n 
-0010179416 00000 n 
-0011024164 00000 n 
+0000014402 00000 n 
+0000014453 00000 n 
+0000014560 00000 n 
+0000014668 00000 n 
+0000014777 00000 n 
+0000747726 00000 n 
+0001474741 00000 n 
+0002065367 00000 n 
+0002766303 00000 n 
+0003604013 00000 n 
+0004261353 00000 n 
+0005025194 00000 n 
+0005683598 00000 n 
+0006457141 00000 n 
+0007192210 00000 n 
+0007882054 00000 n 
+0008711803 00000 n 
+0009372644 00000 n 
+0010179353 00000 n 
+0011024101 00000 n 
 trailer
 <<
 /Size 26
@@ -875,5 +875,5 @@ trailer
 /Info 1 0 R
 >>
 startxref
-11756599
+11756536
 %%EOF
