@@ -206,6 +206,9 @@ function paintRank(ctx,value,color) {
   ctx.fillText(text,x,y);
   ctx.restore();
 }
+function extraCopy(text) {
+  return resolveDeckReferences(String(text || ""));
+}
 function resolveDeckReferences(text) {
   return text.replace(/\{\{(type|card):([1-8])(?::([1-5]))?\}\}/g,(match,kind,value,index)=>{
     const group=deck.find(item=>item.value===Number(value));
@@ -398,7 +401,7 @@ function cartouche(ctx,text,y,width,height,size,color) {
   ctx.restore();
 }
 function paintTitleCartouche(ctx,extra) {
-  const text=displayTitle();
+  const text=extraCopy(displayTitle());
   if(!text)return;
   const color=extraBoxColor(extra);
   const height=extraBoxHeight(extra,"titleHeight",defaultTitleBoxHeight,titleBoxHeightRange);
@@ -456,11 +459,11 @@ function paintCarolers(ctx,extra,image) {
     ctx.drawImage(image,(1050-width)/2,390-height/2,width,height);
   }
   extraBorder(ctx,extra,1050,750);
-  if(extra.heading)centered(ctx,extra.heading,85,46,936,ink,525);
+  if(extra.heading)centered(ctx,extraCopy(extra.heading),85,46,936,ink,525);
   if(extra.footer){
     const box=extraBoxColor(extra);
     ctx.fillStyle=extra.boxColor || extra.color || "#10151be8";ctx.fillRect(40,664,970,54);
-    centered(ctx,extra.footer,699,30,936,extraTextInk(box),525);
+    centered(ctx,extraCopy(extra.footer),699,30,936,extraTextInk(box),525);
   }
 }
 function paintHollyCarolers(ctx,extra,image) {
@@ -480,8 +483,8 @@ function paintHollyCarolers(ctx,extra,image) {
     ctx.restore();
   }
   ctx.drawImage(landscapeHollyFrame,0,0,width,height);
-  if(extra.heading) centered(ctx,extra.heading,78,40,760,"#fff4d5",525);
-  if(extra.footer) centered(ctx,extra.footer,708,26,760,"#482e26",525);
+  if(extra.heading) centered(ctx,extraCopy(extra.heading),78,40,760,"#fff4d5",525);
+  if(extra.footer) centered(ctx,extraCopy(extra.footer),708,26,760,"#482e26",525);
 }
 const merryBackColor="#1c3010", merryBoxColor="#f3e6c8";
 function paintMerryChristmas(ctx,extra,image) {
@@ -510,8 +513,8 @@ function paintMerryChristmas(ctx,extra,image) {
   ctx.stroke();
   ctx.restore();
   const ink=extraTextInk(box);
-  centered(ctx,extra.heading||extraDefaults[1].heading,500,54,450,ink);
-  centered(ctx,extra.footer||extraDefaults[1].footer,568,32,450,ink);
+  centered(ctx,extraCopy(extra.heading||extraDefaults[1].heading),500,54,450,ink);
+  centered(ctx,extraCopy(extra.footer||extraDefaults[1].footer),568,32,450,ink);
 }
 function paintExtra(ctx,extra,image,index) {
   if(index===1) {
@@ -533,12 +536,12 @@ function paintExtra(ctx,extra,image,index) {
   }
   const box=extraBoxColor(extra);
   if(index===0) paintTitleCartouche(ctx,extra);
-  else cartouche(ctx,extra.heading,108,573,76,56,box);
+  else cartouche(ctx,extraCopy(extra.heading),108,573,76,56,box);
   if(index===0) {
     const footerHeight=extraBoxHeight(extra,"footerHeight",defaultFooterBoxHeight,footerBoxHeightRange);
     const footerSize=Math.max(16,Math.round(30*footerHeight/defaultFooterBoxHeight));
-    cartouche(ctx,extra.footer,1005-footerHeight/2,548,footerHeight,footerSize,box);
-  } else cartouche(ctx,extra.footer,980,548,50,30,box);
+    cartouche(ctx,extraCopy(extra.footer),1005-footerHeight/2,548,footerHeight,footerSize,box);
+  } else cartouche(ctx,extraCopy(extra.footer),980,548,50,30,box);
 }
 function paintCheatSheet(ctx,extra) {
   const parchment=extra.color || "#f3e4c4";
@@ -547,7 +550,7 @@ function paintCheatSheet(ctx,extra) {
   ctx.fillStyle=parchment;
   ctx.fillRect(0,0,750,1050);
   extraBorder(ctx,extra);
-  const title=extra.heading || "Deck Cheat Sheet";
+  const title=extraCopy(extra.heading || "Deck Cheat Sheet");
   centered(ctx,title,78,34,520,ink);
   ctx.strokeStyle=extraBorderColor(extra);
   ctx.lineWidth=1.6;
@@ -592,7 +595,7 @@ function paintCheatSheet(ctx,extra) {
       ctx.beginPath();ctx.moveTo(70,y+rowHeight-4);ctx.lineTo(680,y+rowHeight-4);ctx.stroke();
     }
   }
-  if(extra.footer) centered(ctx,extra.footer,1008,20,560,ink);
+  if(extra.footer) centered(ctx,extraCopy(extra.footer),1008,20,560,ink);
 }
 function renderExtras() {
   const panels=[];
@@ -612,6 +615,7 @@ function renderExtras() {
     }
     panel.append(node("h3",index===2?"Deck Cheat Sheet":extra.label),canvas);
     if(index===2)panel.append(node("small","Four identical copies print on the photo sheets."));
+    panel.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2."));
     const top=node("input"); top.maxLength=index===0?80:90;
     field(panel,index===0?"Game title":index===1?"First line":"Top text",top,index===0?gameTitle:extra.heading,value=>{
       if(index===0) {gameTitle=value;byId("gameTitle").value=value;updateTitle();}
