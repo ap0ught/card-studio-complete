@@ -82,14 +82,16 @@ function save() {
   clearTimeout(pendingSave);
   pendingSave = setTimeout(saveProject,200);
 }
+async function decodePhoto(src) {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error("A photograph could not be opened.");
+  return createImageBitmap(await response.blob());
+}
 function loadPhoto(card) {
   if (!card.photo) return Promise.resolve(null);
   if (!photos.has(card.photo)) {
-    const pending = new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error("A photograph could not be opened."));
-      image.src = card.photo;
+    const pending = decodePhoto(card.photo).catch(() => {
+      throw new Error("A photograph could not be opened.");
     });
     photos.set(card.photo, pending);
     pending.catch(() => photos.delete(card.photo));
