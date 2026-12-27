@@ -99,6 +99,7 @@ function loadPhoto(card) {
 let christmasFrame = null;
 let noTypeFrame = null;
 let landscapeHollyFrame = null;
+let merryBackFrame = null;
 const uploadedFrames = new Map();
 const usesTypeBanner = group => group.frameLayout==="type" ||
   (group.frameLayout!=="name" && Boolean(group.type));
@@ -482,33 +483,35 @@ function paintHollyCarolers(ctx,extra,image) {
   if(extra.heading) centered(ctx,extra.heading,78,40,760,"#fff4d5",525);
   if(extra.footer) centered(ctx,extra.footer,708,26,760,"#482e26",525);
 }
+const merryBackColor="#1c3010", merryBoxColor="#f3e6c8";
 function paintMerryChristmas(ctx,extra,image) {
-  const frame=noTypeFrame || christmasFrame;
-  ctx.fillStyle="#efe0c6";
+  const card=extra.color || merryBackColor;
+  const box=extra.boxColor || merryBoxColor;
+  ctx.fillStyle=card;
   ctx.fillRect(0,0,750,1050);
+  if(image) {
+    const scale=Math.max(750/image.width,1050/image.height);
+    ctx.drawImage(image,(750-image.width*scale)/2,(1050-image.height*scale)/2,image.width*scale,image.height*scale);
+  }
+  if(merryBackFrame) ctx.drawImage(merryBackFrame,0,0,750,1050);
+  if(extra.borderColor || !merryBackFrame) extraBorder(ctx,extra);
+  const left=118, top=368, width=514, height=314, radius=18;
   ctx.save();
   ctx.beginPath();
-  ctx.ellipse(oval.x,oval.y,oval.rx,oval.ry,0,0,2*Math.PI);
-  ctx.clip();
-  ctx.fillStyle="#f6ead4";
-  ctx.fillRect(oval.x-oval.rx,oval.y-oval.ry,oval.rx*2,oval.ry*2);
-  if(image) {
-    const scale=Math.max(2*oval.rx/image.width,2*oval.ry/image.height);
-    const width=scale*image.width, height=scale*image.height;
-    ctx.drawImage(image,oval.x-width/2,oval.y-height/2,width,height);
-    ctx.fillStyle="#f6ead4d9";
-    ctx.fillRect(oval.x-oval.rx,oval.y-oval.ry,oval.rx*2,oval.ry*2);
-  }
+  ctx.roundRect(left,top,width,height,radius);
+  ctx.fillStyle=box;
+  ctx.fill();
+  ctx.strokeStyle=extraBorderColor(extra);
+  ctx.lineWidth=7;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(left+14,top+14,width-28,height-28,12);
+  ctx.lineWidth=2.4;
+  ctx.stroke();
   ctx.restore();
-  if(frame) ctx.drawImage(frame,0,0,750,1050);
-  else {
-    ctx.strokeStyle=extra.borderColor || "#7a1f2b";
-    ctx.lineWidth=9;
-    ctx.strokeRect(13,13,724,1024);
-  }
-  const ink="#482e26";
-  centered(ctx,extra.heading||extraDefaults[1].heading,458,54,460,ink);
-  centered(ctx,extra.footer||extraDefaults[1].footer,528,32,460,ink);
+  const ink=extraTextInk(box);
+  centered(ctx,extra.heading||extraDefaults[1].heading,500,54,450,ink);
+  centered(ctx,extra.footer||extraDefaults[1].footer,568,32,450,ink);
 }
 function paintExtra(ctx,extra,image,index) {
   if(index===1) {
@@ -628,25 +631,21 @@ function renderExtras() {
         extra.footerHeight=Number(value); draw(); save();
       });
     }
-    if(index!==1) {
-      const color=node("input");color.type="color";
-      field(panel,"Card color",color,extra.color || extraBaseColor,value=>{extra.color=value;draw();save();});
-      panel.append(action("Reset card color",()=>{
-        delete extra.color;color.value=extraBaseColor;draw();save();
-      }));
-    }
-    if(index!==1) {
-      const boxColor=node("input");boxColor.type="color";
-      field(panel,"Box color",boxColor,extraBoxColor(extra),value=>{extra.boxColor=value;draw();save();});
-      panel.append(action("Reset box color",()=>{
-        delete extra.boxColor;boxColor.value=extraBoxColor(extra);draw();save();
-      }));
-    }
-    const borderFallback=index===1 ? "#7a1f2b" : defaultBorderColor;
+    const cardFallback=index===1 ? merryBackColor : extraBaseColor;
+    const color=node("input");color.type="color";
+    field(panel,"Card color",color,extra.color || cardFallback,value=>{extra.color=value;draw();save();});
+    panel.append(action("Reset card color",()=>{
+      delete extra.color;color.value=cardFallback;draw();save();
+    }));
+    const boxColor=node("input");boxColor.type="color";
+    field(panel,"Box color",boxColor,index===1 ? extra.boxColor || merryBoxColor : extraBoxColor(extra),value=>{extra.boxColor=value;draw();save();});
+    panel.append(action("Reset box color",()=>{
+      delete extra.boxColor;boxColor.value=index===1 ? merryBoxColor : extraBoxColor(extra);draw();save();
+    }));
     const borderColor=node("input");borderColor.type="color";
-    field(panel,"Border color",borderColor,extra.borderColor || borderFallback,value=>{extra.borderColor=value;draw();save();});
+    field(panel,"Border color",borderColor,extraBorderColor(extra),value=>{extra.borderColor=value;draw();save();});
     panel.append(action("Reset border color",()=>{
-      delete extra.borderColor;borderColor.value=borderFallback;draw();save();
+      delete extra.borderColor;borderColor.value=defaultBorderColor;draw();save();
     }));
     if(index===7){
       const hollyLabel=node("label","Holly background");
@@ -658,7 +657,7 @@ function renderExtras() {
       panel.append(hollyLabel);
     }
     const upload=node("input"); upload.type="file"; upload.accept="image/*";
-    field(panel,index===1?"Oval artwork":"Background artwork",upload,"",()=>{});
+    field(panel,"Background artwork",upload,"",()=>{});
     upload.onchange=async ()=>{
       const file=upload.files[0]; if(!file)return;
       const current=++revision;
@@ -1166,6 +1165,9 @@ async function initialize() {
     }),
     loadPhoto({photo:"templates/christmas-frame-landscape.png"}).then(image=>{landscapeHollyFrame=image;}).catch(()=>{
       status("The landscape holly frame could not load.");
+    }),
+    loadPhoto({photo:"templates/christmas-frame-back.png"}).then(image=>{merryBackFrame=image;}).catch(()=>{
+      status("The Merry Christmas card back could not load.");
     })
   ]);
   const saved=await transact("readonly",store=>store.get("deck")).catch(()=>{
