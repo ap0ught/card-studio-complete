@@ -376,6 +376,8 @@ function goldScroll(ctx,x,y,mirror=1,scale=1) {
 }
 const defaultTitleBoxHeight=280, defaultFooterBoxHeight=50;
 const titleBoxHeightRange={min:80,max:520}, footerBoxHeightRange={min:28,max:180};
+const defaultTitleFontSize=96, defaultMerryHeadingFontSize=54, defaultMerryFooterFontSize=32;
+const titleFontSizeRange={min:28,max:140}, merryHeadingFontRange={min:20,max:90}, merryFooterFontRange={min:16,max:72};
 function extraBoxHeight(extra,key,fallback,range) {
   const value=Number(extra[key]);
   return Number.isFinite(value) ? Math.min(range.max,Math.max(range.min,value)) : fallback;
@@ -426,9 +428,9 @@ function paintTitleCartouche(ctx,extra) {
   ctx.strokeStyle="#75501e";ctx.lineWidth=7;ctx.stroke();
   ctx.strokeStyle="#e8c583";ctx.lineWidth=2.6;ctx.stroke();
   const ink=extraTextInk(color);
-  const maxWidth=width-100,maxBlock=height-80;
+  const maxWidth=width-100,maxBlock=height-24;
   const fontFamily='px "Card Display", Georgia, serif';
-  let size=Math.max(28,Math.round(96*height/defaultTitleBoxHeight)),lines=[];
+  let size=extraBoxHeight(extra,"titleFontSize",defaultTitleFontSize,titleFontSizeRange),lines=[];
   ctx.fillStyle=ink;ctx.textAlign="center";
   do {
     ctx.font="700 "+size+fontFamily;
@@ -436,7 +438,7 @@ function paintTitleCartouche(ctx,extra) {
     const tooWide=lines.some(line=>ctx.measureText(line).width>maxWidth);
     if(!tooWide && lines.length*size*1.12<=maxBlock) break;
     size-=2;
-  } while(size>28);
+  } while(size>16);
   const lineHeight=size*1.12;
   const start=y-((lines.length-1)*lineHeight)/2+size*.33;
   for(const [index,line] of lines.entries()) ctx.fillText(line,375,start+index*lineHeight,maxWidth);
@@ -515,8 +517,12 @@ function paintMerryChristmas(ctx,extra,image) {
   ctx.stroke();
   ctx.restore();
   const ink=extraTextInk(box);
-  centered(ctx,extraCopy(extra.heading||extraDefaults[1].heading),500,54,450,ink);
-  centered(ctx,extraCopy(extra.footer||extraDefaults[1].footer),568,32,450,ink);
+  const headingSize=extraBoxHeight(extra,"headingFontSize",defaultMerryHeadingFontSize,merryHeadingFontRange);
+  const footerSize=extraBoxHeight(extra,"footerFontSize",defaultMerryFooterFontSize,merryFooterFontRange);
+  const headingY=500;
+  const footerY=headingY+Math.max(68,Math.round(headingSize*0.7+footerSize*0.55));
+  centered(ctx,extraCopy(extra.heading||extraDefaults[1].heading),headingY,headingSize,450,ink);
+  centered(ctx,extraCopy(extra.footer||extraDefaults[1].footer),footerY,footerSize,450,ink);
 }
 function paintExtra(ctx,extra,image,index) {
   if(index===1) {
@@ -636,6 +642,23 @@ function renderExtras() {
       footerHeight.type="range"; footerHeight.min=footerBoxHeightRange.min; footerHeight.max=footerBoxHeightRange.max; footerHeight.step=1;
       field(panel,"Bottom box height",footerHeight,extraBoxHeight(extra,"footerHeight",defaultFooterBoxHeight,footerBoxHeightRange),value=>{
         extra.footerHeight=Number(value); draw(); save();
+      });
+      const titleFontSize=node("input");
+      titleFontSize.type="range"; titleFontSize.min=titleFontSizeRange.min; titleFontSize.max=titleFontSizeRange.max; titleFontSize.step=1;
+      field(panel,"Game title font size",titleFontSize,extraBoxHeight(extra,"titleFontSize",defaultTitleFontSize,titleFontSizeRange),value=>{
+        extra.titleFontSize=Number(value); draw(); save();
+      });
+    }
+    if(index===1) {
+      const headingFontSize=node("input");
+      headingFontSize.type="range"; headingFontSize.min=merryHeadingFontRange.min; headingFontSize.max=merryHeadingFontRange.max; headingFontSize.step=1;
+      field(panel,"First line font size",headingFontSize,extraBoxHeight(extra,"headingFontSize",defaultMerryHeadingFontSize,merryHeadingFontRange),value=>{
+        extra.headingFontSize=Number(value); draw(); save();
+      });
+      const footerFontSize=node("input");
+      footerFontSize.type="range"; footerFontSize.min=merryFooterFontRange.min; footerFontSize.max=merryFooterFontRange.max; footerFontSize.step=1;
+      field(panel,"Second line font size",footerFontSize,extraBoxHeight(extra,"footerFontSize",defaultMerryFooterFontSize,merryFooterFontRange),value=>{
+        extra.footerFontSize=Number(value); draw(); save();
       });
     }
     const cardFallback=index===1 ? merryBackColor : extraBaseColor;
@@ -1114,6 +1137,9 @@ function validExtras(items) {
     (extra.holly===undefined || typeof extra.holly==="boolean") &&
     (extra.titleHeight===undefined || Number.isFinite(extra.titleHeight) && extra.titleHeight>=titleBoxHeightRange.min && extra.titleHeight<=titleBoxHeightRange.max) &&
     (extra.footerHeight===undefined || Number.isFinite(extra.footerHeight) && extra.footerHeight>=footerBoxHeightRange.min && extra.footerHeight<=footerBoxHeightRange.max) &&
+    (extra.titleFontSize===undefined || Number.isFinite(extra.titleFontSize) && extra.titleFontSize>=titleFontSizeRange.min && extra.titleFontSize<=titleFontSizeRange.max) &&
+    (extra.headingFontSize===undefined || Number.isFinite(extra.headingFontSize) && extra.headingFontSize>=merryHeadingFontRange.min && extra.headingFontSize<=merryHeadingFontRange.max) &&
+    (extra.footerFontSize===undefined || Number.isFinite(extra.footerFontSize) && extra.footerFontSize>=merryFooterFontRange.min && extra.footerFontSize<=merryFooterFontRange.max) &&
     [extra.heading,extra.footer].every(text=>typeof text==="string" && text.length<=90) &&
     typeof extra.photo==="string" && (extra.photo===extraDefaults[index].photo ||
       index===1 && extra.photo===titleArtwork ||
