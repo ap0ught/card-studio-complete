@@ -93,6 +93,7 @@ function loadPhoto(card) {
 }
 let christmasFrame = null;
 let noTypeFrame = null;
+let landscapeHollyFrame = null;
 const uploadedFrames = new Map();
 const usesTypeBanner = group => group.frameLayout==="type" ||
   (group.frameLayout!=="name" && Boolean(group.type));
@@ -384,6 +385,10 @@ function extraTextInk(color) {
   return brightness>=145 ? "#201812" : "#fff4d5";
 }
 function paintCarolers(ctx,extra,image) {
+  if(extra.holly && landscapeHollyFrame) {
+    paintHollyCarolers(ctx,extra,image);
+    return;
+  }
   const color=extra.color || extraBaseColor, ink=extraTextInk(color);
   ctx.fillStyle=color;ctx.fillRect(0,0,1050,750);
   if(image){
@@ -399,6 +404,26 @@ function paintCarolers(ctx,extra,image) {
     ctx.fillStyle=extra.color || "#10151be8";ctx.fillRect(40,664,970,54);
     centered(ctx,extra.footer,699,30,936,ink,525);
   }
+}
+function paintHollyCarolers(ctx,extra,image) {
+  const width=1050, height=750;
+  const mx=150/1484*width, my=110/1060*height;
+  const winW=width-2*mx, winH=height-118/1060*height-my;
+  ctx.fillStyle="#1c3010";
+  ctx.fillRect(0,0,width,height);
+  if(image){
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(mx,my,winW,winH);
+    ctx.clip();
+    const scale=Math.max(winW/image.width,winH/image.height);
+    const drawW=image.width*scale, drawH=image.height*scale;
+    ctx.drawImage(image,mx+(winW-drawW)/2,my+(winH-drawH)/2,drawW,drawH);
+    ctx.restore();
+  }
+  ctx.drawImage(landscapeHollyFrame,0,0,width,height);
+  if(extra.heading) centered(ctx,extra.heading,78,40,760,"#fff4d5",525);
+  if(extra.footer) centered(ctx,extra.footer,708,26,760,"#482e26",525);
 }
 function paintMerryChristmas(ctx,extra,image) {
   const frame=noTypeFrame || christmasFrame;
@@ -534,6 +559,15 @@ function renderExtras() {
       panel.append(action("Reset card color",()=>{
         delete extra.color;color.value=extraBaseColor;draw();save();
       }));
+    }
+    if(index===7){
+      const hollyLabel=node("label","Holly background");
+      const holly=node("input");
+      holly.type="checkbox";
+      holly.checked=!!extra.holly;
+      holly.onchange=()=>{extra.holly=holly.checked;draw();save();};
+      hollyLabel.append(holly);
+      panel.append(hollyLabel);
     }
     const upload=node("input"); upload.type="file"; upload.accept="image/*";
     field(panel,index===1?"Oval artwork":"Background artwork",upload,"",()=>{});
@@ -964,6 +998,7 @@ function validExtras(items) {
   return Array.isArray(items) && items.length===extraDefaults.length && items.every((extra,index)=>
     (extra?.label===extraDefaults[index].label || index===1 && extra?.label==="Free-form card") &&
     (extra.color===undefined || /^#[0-9a-f]{6}$/i.test(extra.color)) &&
+    (extra.holly===undefined || typeof extra.holly==="boolean") &&
     [extra.heading,extra.footer].every(text=>typeof text==="string" && text.length<=90) &&
     typeof extra.photo==="string" && (extra.photo===extraDefaults[index].photo ||
       index===1 && extra.photo===titleArtwork ||
@@ -1019,6 +1054,9 @@ async function initialize() {
     }),
     loadPhoto({photo:"templates/christmas-frame-name-only.png"}).then(image=>{noTypeFrame=image;}).catch(()=>{
       status("The name-only frame could not load. The standard frame will be used.");
+    }),
+    loadPhoto({photo:"templates/christmas-frame-landscape.png"}).then(image=>{landscapeHollyFrame=image;}).catch(()=>{
+      status("The landscape holly frame could not load.");
     })
   ]);
   const saved=await transact("readonly",store=>store.get("deck")).catch(()=>{
