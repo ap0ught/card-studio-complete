@@ -144,10 +144,15 @@ function migrateExtras(items) {
   return migrateMerryChristmas(migrateCarolers(items));
 }
 const oval = {x:375,y:480,rx:258,ry:319};
+const photoZoomRange={min:0.4,max:4};
+function photoZoom(card) {
+  const value=Number(card.zoom);
+  return Number.isFinite(value) ? Math.min(photoZoomRange.max,Math.max(photoZoomRange.min,value)) : 1;
+}
 function crop(card,image) {
-  const scale = Math.max(2*oval.rx/image.width,2*oval.ry/image.height)*card.zoom;
+  const scale = Math.max(2*oval.rx/image.width,2*oval.ry/image.height)*photoZoom(card);
   const width = scale*image.width, height = scale*image.height;
-  return {width,height, maxX:(width/2-oval.rx)/oval.rx,maxY:(height/2-oval.ry)/oval.ry};
+  return {width,height, maxX:Math.abs(width/2-oval.rx)/oval.rx,maxY:Math.abs(height/2-oval.ry)/oval.ry};
 }
 const clamp = (value,max) => Math.min(max,Math.max(-max,value));
 function centered(ctx,text,y,size,maxWidth,color="#fff4d5",x=375) {
@@ -877,9 +882,9 @@ function renderEditor() {
     file.accept = "image/*";
     field(panel,"Portrait",file,"",()=>{});
     const zoom = node("input");
-    zoom.type = "range"; zoom.min=1; zoom.max=4; zoom.step=.01;
-    field(panel,"Photo zoom",zoom,card.zoom,value => {
-      card.zoom = Number(value);
+    zoom.type = "range"; zoom.min=photoZoomRange.min; zoom.max=photoZoomRange.max; zoom.step=.01;
+    field(panel,"Photo zoom",zoom,photoZoom(card),value => {
+      card.zoom = photoZoom({zoom:value});
       if (image) {
         const {maxX,maxY} = crop(card,image);
         card.x=clamp(card.x,maxX); card.y=clamp(card.y,maxY);
@@ -1124,7 +1129,7 @@ function validProject(project) {
       Array.isArray(group.cards) && group.cards.length===initial[i][4].length &&
       group.cards.every(card=>typeof card?.name==="string" && typeof card.photo==="string" &&
         (!card.photo || isDefaultPhoto(card.photo) || /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(card.photo)) &&
-        Number.isFinite(card.x) && Number.isFinite(card.y) && card.zoom>=1 && card.zoom<=4)) &&
+        Number.isFinite(card.x) && Number.isFinite(card.y) && card.zoom>=photoZoomRange.min && card.zoom<=photoZoomRange.max)) &&
     (project.story===undefined || project.story===null || Array.isArray(project.story) && project.story.length===8 &&
       project.story.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(text=>typeof text==="string")));
 }
