@@ -108,7 +108,7 @@ async function loadUploadedFrames() {
 const titleArtwork = "templates/longest-night-cover.jpg";
 const extraDefaults = [
   ["Title card","", "A Longest Night game · 2–4 players",titleArtwork],
-  ["Free-form card","","",titleArtwork],
+  ["Merry Christmas card","Merry Christmas","Love Mayfields 2026",""],
   ...[1,2,3,4].map(n=>["Cheat sheet "+n,"Deck Cheat Sheet","One envelope per card copy",""]),
   ["Mayfields","The Mayfield Carolers","","templates/mayfields-family.jpg"],
   ["Kiers","The Kiers Carolers","","templates/kiers-family.jpg"]
@@ -120,6 +120,19 @@ function migrateCarolers(items) {
     return extra.heading===oldHeading && extra.photo===extraDefaults[index].photo
       ? {...extra,heading:extraDefaults[index].heading} : extra;
   });
+}
+function migrateMerryChristmas(items) {
+  return items.map((extra,index)=>{
+    if(index!==1) return extra;
+    const next={...extra,label:extraDefaults[1].label};
+    if(!next.heading || next.heading==="Merry Christmas") next.heading=extraDefaults[1].heading;
+    if(!next.footer || next.footer==="Made with love 2026") next.footer=extraDefaults[1].footer;
+    if(!next.photo || next.photo===titleArtwork) next.photo=extraDefaults[1].photo;
+    return next;
+  });
+}
+function migrateExtras(items) {
+  return migrateMerryChristmas(migrateCarolers(items));
 }
 const oval = {x:375,y:480,rx:258,ry:319};
 function crop(card,image) {
@@ -387,7 +400,39 @@ function paintCarolers(ctx,extra,image) {
     centered(ctx,extra.footer,699,30,936,ink,525);
   }
 }
+function paintMerryChristmas(ctx,extra,image) {
+  const frame=noTypeFrame || christmasFrame;
+  ctx.fillStyle="#efe0c6";
+  ctx.fillRect(0,0,750,1050);
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(oval.x,oval.y,oval.rx,oval.ry,0,0,2*Math.PI);
+  ctx.clip();
+  ctx.fillStyle="#f6ead4";
+  ctx.fillRect(oval.x-oval.rx,oval.y-oval.ry,oval.rx*2,oval.ry*2);
+  if(image) {
+    const scale=Math.max(2*oval.rx/image.width,2*oval.ry/image.height);
+    const width=scale*image.width, height=scale*image.height;
+    ctx.drawImage(image,oval.x-width/2,oval.y-height/2,width,height);
+    ctx.fillStyle="#f6ead4d9";
+    ctx.fillRect(oval.x-oval.rx,oval.y-oval.ry,oval.rx*2,oval.ry*2);
+  }
+  ctx.restore();
+  if(frame) ctx.drawImage(frame,0,0,750,1050);
+  else {
+    ctx.strokeStyle="#7a1f2b";
+    ctx.lineWidth=9;
+    ctx.strokeRect(13,13,724,1024);
+  }
+  const ink="#482e26";
+  centered(ctx,extra.heading||extraDefaults[1].heading,458,54,460,ink);
+  centered(ctx,extra.footer||extraDefaults[1].footer,528,32,460,ink);
+}
 function paintExtra(ctx,extra,image,index) {
+  if(index===1) {
+    paintMerryChristmas(ctx,extra,image);
+    return;
+  }
   ctx.fillStyle=extra.color || extraBaseColor; ctx.fillRect(0,0,750,1050);
   if(image) {
     const scale=Math.max(750/image.width,1050/image.height);
@@ -476,20 +521,22 @@ function renderExtras() {
     panel.append(node("h3",index===2?"Deck Cheat Sheet":extra.label),canvas);
     if(index===2)panel.append(node("small","Four identical copies print on the photo sheets."));
     const top=node("input"); top.maxLength=index===0?80:90;
-    field(panel,index===0?"Game title":"Top text",top,index===0?gameTitle:extra.heading,value=>{
+    field(panel,index===0?"Game title":index===1?"First line":"Top text",top,index===0?gameTitle:extra.heading,value=>{
       if(index===0) {gameTitle=value;byId("gameTitle").value=value;updateTitle();}
       else extra.heading=value;
       draw();save();
     });
     const bottom=node("input"); bottom.maxLength=90;
-    field(panel,"Bottom text",bottom,extra.footer,value=>{extra.footer=value;draw();save();});
-    const color=node("input");color.type="color";
-    field(panel,"Card color",color,extra.color || extraBaseColor,value=>{extra.color=value;draw();save();});
-    panel.append(action("Reset card color",()=>{
-      delete extra.color;color.value=extraBaseColor;draw();save();
-    }));
+    field(panel,index===1?"Second line":"Bottom text",bottom,extra.footer,value=>{extra.footer=value;draw();save();});
+    if(index!==1) {
+      const color=node("input");color.type="color";
+      field(panel,"Card color",color,extra.color || extraBaseColor,value=>{extra.color=value;draw();save();});
+      panel.append(action("Reset card color",()=>{
+        delete extra.color;color.value=extraBaseColor;draw();save();
+      }));
+    }
     const upload=node("input"); upload.type="file"; upload.accept="image/*";
-    field(panel,"Background artwork",upload,"",()=>{});
+    field(panel,index===1?"Oval artwork":"Background artwork",upload,"",()=>{});
     upload.onchange=async ()=>{
       const file=upload.files[0]; if(!file)return;
       const current=++revision;
@@ -555,7 +602,7 @@ async function loadPublishedDefaults() {
     }
     deck=project.deck;
     gameTitle=project.gameTitle??"";
-    if(project.extras)extras=project.extras;
+    if(project.extras)extras=migrateExtras(project.extras);
   } catch {
     status("The published defaults could not load. Using the built-in deck.");
   }
@@ -915,10 +962,11 @@ function validProject(project) {
 }
 function validExtras(items) {
   return Array.isArray(items) && items.length===extraDefaults.length && items.every((extra,index)=>
-    extra?.label===extraDefaults[index].label &&
+    (extra?.label===extraDefaults[index].label || index===1 && extra?.label==="Free-form card") &&
     (extra.color===undefined || /^#[0-9a-f]{6}$/i.test(extra.color)) &&
     [extra.heading,extra.footer].every(text=>typeof text==="string" && text.length<=90) &&
     typeof extra.photo==="string" && (extra.photo===extraDefaults[index].photo ||
+      index===1 && extra.photo===titleArtwork ||
       /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(extra.photo)));
 }
 byId("backup").onclick=() => {
@@ -939,7 +987,7 @@ byId("restore").onchange=async event => {
     if(check?.status===422) throw new Error("This backup does not match the deployed deck format.");
     if (!confirm("Replace this browser’s deck with this backup?")) return;
     clearTimeout(pendingSave);
-    const restoredExtras=migrateCarolers(project.extras??extraDefaults.map(extra=>({...extra})));
+    const restoredExtras=migrateExtras(project.extras??extraDefaults.map(extra=>({...extra})));
     normalizeDeckRules(project.deck);
     await transact("readwrite",store=>store.put({deck:project.deck,gameTitle:project.gameTitle??"",extras:restoredExtras},"deck"));
     deck=project.deck; updateDefaultTypeSpelling(deck);
@@ -982,7 +1030,7 @@ async function initialize() {
     if(Array.isArray(saved)) deck=saved;
     else {
       ({deck,gameTitle}=saved);
-      if(validExtras(saved.extras)) extras=migrateCarolers(saved.extras);
+      if(validExtras(saved.extras)) extras=migrateExtras(saved.extras);
     }
     updateDefaultTypeSpelling(deck);
   }
