@@ -14,7 +14,7 @@ When the draw pile runs out, finish the current turn. If more than one courier r
 
 - 16 photo cards
 - 16 heart tokens for tracking delivered letters, including shared round wins
-- Two slit-and-fold booklets: Card Guide and Backstory & World
+- One slit-and-fold booklet: Card Guide
 
 | Value | Card or type | Cards | Card Guide title |
 |---:|---|---|---|
@@ -46,5 +46,5 @@ Replacement portraits, extra artwork and custom frames are stored in IndexedDB f
 2. Under **Frame artwork and layout**, choose **Automatic**, **Type and name**, or **Name only**. Download either built-in Christmas frame to edit it, then upload a 5:7 PNG with a transparent central oval for the selected template. Keep the number, heading, portrait and ability areas aligned with the original. Frame changes apply to all cards of that rank and travel in project backups. Edit each individual name and upload a photo, then drag and zoom inside the oval. Role titles appear in the Card Guide only.
 3. In **Extra cards**, edit the title card, free-form card, four reference cards and two family cards. Each has replaceable artwork and editable text. The title card uses the project title; each cheat sheet automatically lists the current deck.
 4. In **Photo sheets**, download the four card-front JPEGs. Each envelope icon represents one copy of that rank. Keep all eight extras out of the draw deck. Order each sheet as a landscape 8 × 10 print and check the order preview for cropping. Cut out the rectangular fronts along the marks and sleeve them with the artwork facing out.
-4. The two ready-to-print sheets are in `print/`. In **Card Guide**, regenerate the eight-panel rules and roster after edits. In **Backstory & World**, edit the story pages, click **Save edits**, and print that booklet separately. Print each sheet single-sided on landscape US Letter at actual size. Crease the dotted panel boundaries, cut only the solid line spanning the middle two panels, fold lengthwise and push the ends toward the center to open the slit, then wrap the pages around to put the cover in front.
-5. Download a project backup to transfer edits and photos to another browser or device. Edits are stored per browser and deployment address. The backup validation function receives only the backup version and card counts.
+5. The ready-to-print Card Guide is in `print/`. In **Card Guide**, regenerate the eight-panel rules and roster after edits. Print the sheet single-sided on landscape US Letter at actual size. Crease the dotted panel boundaries, cut only the solid line spanning the middle two panels, fold lengthwise and push the ends toward the center to open the slit, then wrap the pages around to put the cover in front.
+6. Download a project backup to transfer edits and photos to another browser or device. Edits are stored per browser and deployment address. The backup validation function receives only the backup version and card counts.

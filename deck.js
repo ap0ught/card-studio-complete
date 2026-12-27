@@ -9,7 +9,6 @@ const initial = [
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
   [1,"Past times","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round."]
 ];
-const storyKey = "mayfield-hall-booklet-v1";
 let gameTitle = "";
 const displayTitle = () => gameTitle.trim() || "Untitled game";
 const colors = ["#53364e","#4b596c","#3c5a53","#674a34","#5c3940","#405969","#4c536e","#655031"];
@@ -81,13 +80,14 @@ function save() {
 function loadPhoto(card) {
   if (!card.photo) return Promise.resolve(null);
   if (!photos.has(card.photo)) {
-    const pending = new Promise((resolve,reject) => {
+    const pending = new Promise((resolve, reject) => {
       const image = new Image();
       image.onload = () => resolve(image);
       image.onerror = () => reject(new Error("A photograph could not be opened."));
       image.src = card.photo;
     });
-    photos.set(card.photo,pending);
+    photos.set(card.photo, pending);
+    pending.catch(() => photos.delete(card.photo));
   }
   return photos.get(card.photo);
 }
@@ -219,34 +219,11 @@ function normalizeDeckRules(groups) {
   for(const group of groups) {
     group.description=normalizeRuleReferences(group,group.description);
     if(group.ruleSnippet!==undefined)group.ruleSnippet=normalizeRuleReferences(group,group.ruleSnippet);
+    delete group.flavorText;
   }
 }
 function guideRules(group) {
   return group.ruleSnippet?.trim() ? resolveRuleText(group,group.ruleSnippet) : abilityText(group);
-}
-const defaultFlavor = {
-  8:"“Whoever delivers the most letters to me this night shall have my favor for a full year, from this Longest Night to the next.” Queen Roxy receives the letters and marks each delivery in the royal ledger. Kitchen deliveries do not count.",
-  7:"Prince Louie carries court notices and makes way for urgent dispatches. He takes the rule about kitchen deliveries personally.",
-  6:"Asher keeps the dispatch routes moving by exchanging one courier’s assignment with another’s.",
-  5:"Caralena and Charlie run the dispatch desk. If a courier takes a wrong turn or carries a spoiled letter, they recall it and issue a fresh one. One sealed envelope stays in reserve.",
-  4:"Christopher and Jolena keep the hearth room open as a courier sanctuary. While a runner warms up and dries their envelope, rival couriers have to wait.",
-  3:"Jacob and Vicky settle disputed dispatches by weighing their seals on the old brass scales. The weaker claim is turned away.",
-  2:"Nathan and Nova keep the mail register. When they investigate a delivery, they may inspect one envelope in private.",
-  1:"Gaming, Books, Thrifting, Pokemon, and Crafting each staff a checkpoint. A correct guess about the rank of a dispatch sends its courier back to the hall to wait for the next delivery."
-};
-function templateStoryPages() {
-  return [[8],[7,6],[5],[4],[3,2],[1]].flatMap((ranks,index)=>{
-    const groups=ranks.map(rank=>deck.find(group=>group.value===rank));
-    if(!groups.some(group=>group.flavorText?.trim()))return [];
-    return [{
-      index:index+1,
-      text:groups.map(group=>resolveDeckReferences(group.flavorText?.trim() || defaultFlavor[group.value])).join("\n\n")
-    }];
-  });
-}
-function syncTemplateStory() {
-  const frame=document.querySelector("#world iframe");
-  frame?.contentWindow?.postMessage({kind:"template-story",pages:templateStoryPages()},location.origin);
 }
 function description(ctx, value) {
   let lines, size = 35;
@@ -618,7 +595,7 @@ function renderEditor() {
   });
   shared.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2. Card slots are numbered from 1."));
   const rulesPanel=node("section");
-  rulesPanel.append(node("h3","Rules and backstory"));
+  rulesPanel.append(node("h3","Card Guide"));
   shared.append(rulesPanel);
   field(rulesPanel,"Role title (Card Guide only)",node("input"),group.title,value => {
     group.title = value; save();
@@ -628,12 +605,7 @@ function renderEditor() {
   field(rulesPanel,"Rules snippet (Card Guide only)",snippet,group.ruleSnippet?.trim() ? group.ruleSnippet : group.description,value=>{
     group.ruleSnippet=value;save();
   });
-  const flavor=node("textarea");
-  flavor.rows=4;
-  field(rulesPanel,"Flavor text (Backstory & World)",flavor,group.flavorText?.trim() ? group.flavorText : defaultFlavor[group.value],value=>{
-    group.flavorText=value;save();syncTemplateStory();
-  });
-  rulesPanel.append(node("small","Leave the rules snippet blank to use the card ability. Leave flavor text blank to use the booklet’s existing copy unless another template on that page supplies flavor text."));
+  rulesPanel.append(node("small","Leave the rules snippet blank to use the card ability."));
   byId("cards").replaceChildren(...group.cards.map((card,index) => {
     const panel = node("section");
     panel.className = "individual";
@@ -871,7 +843,7 @@ async function renderGuide() {
   const turns="Draw one, then play one and resolve its ability. A protected player can’t be chosen by another player’s ability. If no eligible opponent exists for an opponent-only effect, it has no effect.";
   const end="If only one courier remains, they deliver their letter. Otherwise, finish the turn in which the last card is drawn. Every remaining courier reveals their hand card. Highest value wins. Break ties by the total value of cards each tied courier discarded. If still tied, each tied courier delivers a letter to Queen Roxy and takes one heart.";
   const pages=[guidePage(displayTitle(),node("p","Card Guide · 2–4 players"),node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night.")),
-    guidePage("Setup",node("p","In the bag: 16 cards, 16 heart tokens, and two foldable booklets."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns)),
+    guidePage("Setup",node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns)),
     guidePage("Values 8–7",...groups[0],...groups[1]),
     guidePage("Values 6–5",...groups[2],...groups[3]),
     guidePage("Values 4–3",...groups[4],...groups[5]),
@@ -901,7 +873,7 @@ function validProject(project) {
       group.cards.every(card=>typeof card?.name==="string" && typeof card.photo==="string" &&
         (!card.photo || isDefaultPhoto(card.photo) || /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(card.photo)) &&
         Number.isFinite(card.x) && Number.isFinite(card.y) && card.zoom>=1 && card.zoom<=4)) &&
-    (project.story===null || Array.isArray(project.story) && project.story.length===8 &&
+    (project.story===undefined || project.story===null || Array.isArray(project.story) && project.story.length===8 &&
       project.story.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(text=>typeof text==="string")));
 }
 function validExtras(items) {
@@ -913,7 +885,7 @@ function validExtras(items) {
       /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(extra.photo)));
 }
 byId("backup").onclick=() => {
-  const project={version:1,deck,gameTitle,extras,story:JSON.parse(localStorage.getItem(storyKey))};
+  const project={version:1,deck,gameTitle,extras};
   download(new Blob([JSON.stringify(project)],{type:"application/json"}),"mayfield-project.json");
 };
 byId("restore").onchange=async event => {
@@ -928,16 +900,14 @@ byId("restore").onchange=async event => {
       signal:AbortSignal.timeout(3000)
     }).catch(()=>null);
     if(check?.status===422) throw new Error("This backup does not match the deployed deck format.");
-    if (!confirm("Replace this browser’s deck and saved booklet with this backup?")) return;
+    if (!confirm("Replace this browser’s deck with this backup?")) return;
     clearTimeout(pendingSave);
     const restoredExtras=migrateCarolers(project.extras??extraDefaults.map(extra=>({...extra})));
     normalizeDeckRules(project.deck);
     await transact("readwrite",store=>store.put({deck:project.deck,gameTitle:project.gameTitle??"",extras:restoredExtras},"deck"));
-    if(project.story===null) localStorage.removeItem(storyKey);
-    else localStorage.setItem(storyKey,JSON.stringify(project.story));
     deck=project.deck; updateDefaultTypeSpelling(deck);
     extras=restoredExtras; gameTitle=project.gameTitle??""; byId("gameTitle").value=gameTitle; updateTitle();
-    photos.clear(); document.querySelector("iframe").src="mayfield-story-editor.html";
+    photos.clear();
     await loadUploadedFrames();
     await show(active); status("Project restored.");
   } catch(error) { status(error.message); }
@@ -945,13 +915,12 @@ byId("restore").onchange=async event => {
 };
 async function show(tab) {
   active=tab;
-  for(const name of ["deck","extras","print","guide","world"]) byId(name).hidden=name!==tab;
+  for(const name of ["deck","extras","print","guide"]) byId(name).hidden=name!==tab;
   document.querySelectorAll("[data-tab]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.tab===tab)));
   if(tab==="deck") renderEditor();
   if(tab==="extras") renderExtras();
   if(tab==="print") await renderExports();
   if(tab==="guide") await renderGuide();
-  if(tab==="world") syncTemplateStory();
 }
 byId("printGuide").onclick=async () => { await renderGuide(); window.print(); };
 async function initialize() {
@@ -1014,8 +983,6 @@ async function initialize() {
     return row;
   }));
   window.addEventListener("hashchange",openTemplate);
-  document.querySelector("#world iframe").addEventListener("load",syncTemplateStory);
-  syncTemplateStory();
   selectLinkedTemplate();
   document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>show(button.dataset.tab).catch(error=>status(error.message)));
   await show("deck");
