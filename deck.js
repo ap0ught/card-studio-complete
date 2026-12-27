@@ -361,6 +361,12 @@ function goldScroll(ctx,x,y,mirror=1,scale=1) {
   ctx.fillStyle="#f2cd80";ctx.beginPath();ctx.arc(4,1,3,0,Math.PI*2);ctx.fill();
   ctx.restore();
 }
+const defaultTitleBoxHeight=280, defaultFooterBoxHeight=50;
+const titleBoxHeightRange={min:80,max:520}, footerBoxHeightRange={min:28,max:180};
+function extraBoxHeight(extra,key,fallback,range) {
+  const value=Number(extra[key]);
+  return Number.isFinite(value) ? Math.min(range.max,Math.max(range.min,value)) : fallback;
+}
 function cartouche(ctx,text,y,width,height,size,color) {
   if(!text)return;
   const left=375-width/2,right=375+width/2;
@@ -387,7 +393,8 @@ function paintTitleCartouche(ctx,extra) {
   const text=displayTitle();
   if(!text)return;
   const color=extra.color || "#60232c";
-  const y=175,width=640,height=280;
+  const height=extraBoxHeight(extra,"titleHeight",defaultTitleBoxHeight,titleBoxHeightRange);
+  const y=35+height/2,width=640;
   const left=375-width/2,right=375+width/2;
   goldScroll(ctx,left+8,y,-1,1.7);goldScroll(ctx,right-8,y,1,1.7);
   ctx.save();
@@ -408,7 +415,7 @@ function paintTitleCartouche(ctx,extra) {
   const ink=extraTextInk(color);
   const maxWidth=width-100,maxBlock=height-80;
   const fontFamily='px "Card Display", Georgia, serif';
-  let size=96,lines=[];
+  let size=Math.max(28,Math.round(96*height/defaultTitleBoxHeight)),lines=[];
   ctx.fillStyle=ink;ctx.textAlign="center";
   do {
     ctx.font="700 "+size+fontFamily;
@@ -517,7 +524,11 @@ function paintExtra(ctx,extra,image,index) {
   }
   if(index===0) paintTitleCartouche(ctx,extra);
   else cartouche(ctx,extra.heading,108,573,76,56,extra.color || "#60232c");
-  cartouche(ctx,extra.footer,980,548,50,30,extra.color || "#60232c");
+  if(index===0) {
+    const footerHeight=extraBoxHeight(extra,"footerHeight",defaultFooterBoxHeight,footerBoxHeightRange);
+    const footerSize=Math.max(16,Math.round(30*footerHeight/defaultFooterBoxHeight));
+    cartouche(ctx,extra.footer,1005-footerHeight/2,548,footerHeight,footerSize,extra.color || "#60232c");
+  } else cartouche(ctx,extra.footer,980,548,50,30,extra.color || "#60232c");
 }
 function paintCheatSheet(ctx,extra) {
   const ribbon=extra.color || "#60232c";
@@ -598,6 +609,18 @@ function renderExtras() {
     });
     const bottom=node("input"); bottom.maxLength=90;
     field(panel,index===1?"Second line":"Bottom text",bottom,extra.footer,value=>{extra.footer=value;draw();save();});
+    if(index===0) {
+      const titleHeight=node("input");
+      titleHeight.type="range"; titleHeight.min=titleBoxHeightRange.min; titleHeight.max=titleBoxHeightRange.max; titleHeight.step=1;
+      field(panel,"Title box height",titleHeight,extraBoxHeight(extra,"titleHeight",defaultTitleBoxHeight,titleBoxHeightRange),value=>{
+        extra.titleHeight=Number(value); draw(); save();
+      });
+      const footerHeight=node("input");
+      footerHeight.type="range"; footerHeight.min=footerBoxHeightRange.min; footerHeight.max=footerBoxHeightRange.max; footerHeight.step=1;
+      field(panel,"Bottom box height",footerHeight,extraBoxHeight(extra,"footerHeight",defaultFooterBoxHeight,footerBoxHeightRange),value=>{
+        extra.footerHeight=Number(value); draw(); save();
+      });
+    }
     if(index!==1) {
       const color=node("input");color.type="color";
       field(panel,"Card color",color,extra.color || extraBaseColor,value=>{extra.color=value;draw();save();});
@@ -1049,6 +1072,8 @@ function validExtras(items) {
     (extra?.label===extraDefaults[index].label || index===1 && extra?.label==="Free-form card") &&
     (extra.color===undefined || /^#[0-9a-f]{6}$/i.test(extra.color)) &&
     (extra.holly===undefined || typeof extra.holly==="boolean") &&
+    (extra.titleHeight===undefined || Number.isFinite(extra.titleHeight) && extra.titleHeight>=titleBoxHeightRange.min && extra.titleHeight<=titleBoxHeightRange.max) &&
+    (extra.footerHeight===undefined || Number.isFinite(extra.footerHeight) && extra.footerHeight>=footerBoxHeightRange.min && extra.footerHeight<=footerBoxHeightRange.max) &&
     [extra.heading,extra.footer].every(text=>typeof text==="string" && text.length<=90) &&
     typeof extra.photo==="string" && (extra.photo===extraDefaults[index].photo ||
       index===1 && extra.photo===titleArtwork ||
