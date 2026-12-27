@@ -336,11 +336,18 @@ function envelopes(ctx,count,x,y,ink="#722c36") {
   }
   ctx.restore();
 }
-function extraBorder(ctx) {
-  ctx.strokeStyle="#d9b47d"; ctx.lineWidth=4;
-  ctx.strokeRect(22,22,706,1006);
+const defaultBoxColor="#60232c", defaultBorderColor="#d9b47d";
+function extraBoxColor(extra) {
+  return extra.boxColor || extra.color || defaultBoxColor;
+}
+function extraBorderColor(extra) {
+  return extra.borderColor || defaultBorderColor;
+}
+function extraBorder(ctx,extra,width=750,height=1050) {
+  ctx.strokeStyle=extraBorderColor(extra); ctx.lineWidth=4;
+  ctx.strokeRect(22,22,width-44,height-44);
   ctx.lineWidth=1.5;
-  ctx.strokeRect(32,32,686,986);
+  ctx.strokeRect(32,32,width-64,height-64);
 }
 function goldScroll(ctx,x,y,mirror=1,scale=1) {
   ctx.save();
@@ -392,7 +399,7 @@ function cartouche(ctx,text,y,width,height,size,color) {
 function paintTitleCartouche(ctx,extra) {
   const text=displayTitle();
   if(!text)return;
-  const color=extra.color || "#60232c";
+  const color=extraBoxColor(extra);
   const height=extraBoxHeight(extra,"titleHeight",defaultTitleBoxHeight,titleBoxHeightRange);
   const y=35+height/2,width=640;
   const left=375-width/2,right=375+width/2;
@@ -447,13 +454,12 @@ function paintCarolers(ctx,extra,image) {
     const width=image.width*scale,height=image.height*scale;
     ctx.drawImage(image,(1050-width)/2,390-height/2,width,height);
   }
-  ctx.strokeStyle="#d9b47d";ctx.lineWidth=4;
-  ctx.strokeRect(22,22,1006,706);
-  ctx.lineWidth=1.5;ctx.strokeRect(32,32,986,686);
+  extraBorder(ctx,extra,1050,750);
   if(extra.heading)centered(ctx,extra.heading,85,46,936,ink,525);
   if(extra.footer){
-    ctx.fillStyle=extra.color || "#10151be8";ctx.fillRect(40,664,970,54);
-    centered(ctx,extra.footer,699,30,936,ink,525);
+    const box=extraBoxColor(extra);
+    ctx.fillStyle=extra.boxColor || extra.color || "#10151be8";ctx.fillRect(40,664,970,54);
+    centered(ctx,extra.footer,699,30,936,extraTextInk(box),525);
   }
 }
 function paintHollyCarolers(ctx,extra,image) {
@@ -496,7 +502,7 @@ function paintMerryChristmas(ctx,extra,image) {
   ctx.restore();
   if(frame) ctx.drawImage(frame,0,0,750,1050);
   else {
-    ctx.strokeStyle="#7a1f2b";
+    ctx.strokeStyle=extra.borderColor || "#7a1f2b";
     ctx.lineWidth=9;
     ctx.strokeRect(13,13,724,1024);
   }
@@ -517,21 +523,22 @@ function paintExtra(ctx,extra,image,index) {
   if(extra.color) {
     ctx.strokeStyle=extra.color;ctx.lineWidth=38;ctx.strokeRect(0,0,750,1050);
   }
-  extraBorder(ctx);
+  extraBorder(ctx,extra);
   if(index>=2 && index<=5) {
     paintCheatSheet(ctx,extra);
     return;
   }
+  const box=extraBoxColor(extra);
   if(index===0) paintTitleCartouche(ctx,extra);
-  else cartouche(ctx,extra.heading,108,573,76,56,extra.color || "#60232c");
+  else cartouche(ctx,extra.heading,108,573,76,56,box);
   if(index===0) {
     const footerHeight=extraBoxHeight(extra,"footerHeight",defaultFooterBoxHeight,footerBoxHeightRange);
     const footerSize=Math.max(16,Math.round(30*footerHeight/defaultFooterBoxHeight));
-    cartouche(ctx,extra.footer,1005-footerHeight/2,548,footerHeight,footerSize,extra.color || "#60232c");
-  } else cartouche(ctx,extra.footer,980,548,50,30,extra.color || "#60232c");
+    cartouche(ctx,extra.footer,1005-footerHeight/2,548,footerHeight,footerSize,box);
+  } else cartouche(ctx,extra.footer,980,548,50,30,box);
 }
 function paintCheatSheet(ctx,extra) {
-  const ribbon=extra.color || "#60232c";
+  const ribbon=extraBoxColor(extra);
   cartouche(ctx,extra.heading,89,548,65,50,ribbon);
   ctx.fillStyle="#f7e8c8"; ctx.fillRect(51,141,648,829);
   ctx.strokeStyle="#c79b5c";ctx.lineWidth=4;ctx.strokeRect(51,141,648,829);
@@ -628,6 +635,19 @@ function renderExtras() {
         delete extra.color;color.value=extraBaseColor;draw();save();
       }));
     }
+    if(index!==1) {
+      const boxColor=node("input");boxColor.type="color";
+      field(panel,"Box color",boxColor,extraBoxColor(extra),value=>{extra.boxColor=value;draw();save();});
+      panel.append(action("Reset box color",()=>{
+        delete extra.boxColor;boxColor.value=extraBoxColor(extra);draw();save();
+      }));
+    }
+    const borderFallback=index===1 ? "#7a1f2b" : defaultBorderColor;
+    const borderColor=node("input");borderColor.type="color";
+    field(panel,"Border color",borderColor,extra.borderColor || borderFallback,value=>{extra.borderColor=value;draw();save();});
+    panel.append(action("Reset border color",()=>{
+      delete extra.borderColor;borderColor.value=borderFallback;draw();save();
+    }));
     if(index===7){
       const hollyLabel=node("label","Holly background");
       const holly=node("input");
@@ -1083,6 +1103,8 @@ function validExtras(items) {
   return Array.isArray(items) && items.length===extraDefaults.length && items.every((extra,index)=>
     (extra?.label===extraDefaults[index].label || index===1 && extra?.label==="Free-form card") &&
     (extra.color===undefined || /^#[0-9a-f]{6}$/i.test(extra.color)) &&
+    (extra.boxColor===undefined || /^#[0-9a-f]{6}$/i.test(extra.boxColor)) &&
+    (extra.borderColor===undefined || /^#[0-9a-f]{6}$/i.test(extra.borderColor)) &&
     (extra.holly===undefined || typeof extra.holly==="boolean") &&
     (extra.titleHeight===undefined || Number.isFinite(extra.titleHeight) && extra.titleHeight>=titleBoxHeightRange.min && extra.titleHeight<=titleBoxHeightRange.max) &&
     (extra.footerHeight===undefined || Number.isFinite(extra.footerHeight) && extra.footerHeight>=footerBoxHeightRange.min && extra.footerHeight<=footerBoxHeightRange.max) &&
