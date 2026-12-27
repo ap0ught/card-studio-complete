@@ -541,57 +541,58 @@ function paintExtra(ctx,extra,image,index) {
   } else cartouche(ctx,extra.footer,980,548,50,30,box);
 }
 function paintCheatSheet(ctx,extra) {
-  const ribbon=extraBoxColor(extra);
-  cartouche(ctx,extra.heading,89,548,65,50,ribbon);
-  ctx.fillStyle="#f7e8c8"; ctx.fillRect(51,141,648,829);
-  ctx.strokeStyle="#c79b5c";ctx.lineWidth=4;ctx.strokeRect(51,141,648,829);
-  const headings=[["Number",96],["Name",198],["Description",398],["Envelopes",611]];
-  ctx.fillStyle="#652832";ctx.fillRect(51,141,648,49);
-  for(const [heading,x] of headings) centered(ctx,heading,174,23,150,"#fff4d5",x);
-  ctx.fillStyle="#c7ac80";
-  for(const x of [139,257,526]) ctx.fillRect(x,190,1,780);
+  const parchment=extra.color || "#f3e4c4";
+  const ink=extraTextInk(parchment);
+  const accent=extra.boxColor || extra.color || "#e0b44a";
+  ctx.fillStyle=parchment;
+  ctx.fillRect(0,0,750,1050);
+  extraBorder(ctx,extra);
+  const title=extra.heading || "Deck Cheat Sheet";
+  centered(ctx,title,78,34,520,ink);
+  ctx.strokeStyle=extraBorderColor(extra);
+  ctx.lineWidth=1.6;
+  ctx.beginPath();
+  ctx.moveTo(78,78);ctx.lineTo(168,78);
+  ctx.moveTo(582,78);ctx.lineTo(672,78);
+  ctx.stroke();
+  const top=112,bottom=968,rowHeight=(bottom-top)/deck.length;
   for(const [index,group] of deck.entries()) {
-    const y=238+index*97;
+    const y=top+index*rowHeight;
     const label=group.type || group.cards[0].name;
-    if(index%2===1){ctx.fillStyle="#eedbb6";ctx.fillRect(53,y-48,644,97);}
-    for(const x of [139,257,526]) {
-      ctx.fillStyle="#c7ac80";ctx.fillRect(x,y-48,1,97);
+    const names=group.cards.map(card=>card.name).join(" · ");
+    ctx.fillStyle=accent;
+    ctx.beginPath();ctx.arc(86,y+30,24,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=extraBorderColor(extra);ctx.lineWidth=2;
+    ctx.stroke();
+    centered(ctx,String(group.value),y+39,28,36,extraTextInk(accent),86);
+    ctx.fillStyle=ink;ctx.textAlign="left";ctx.textBaseline="alphabetic";
+    ctx.font='700 24px "Card Display", Georgia, serif';
+    ctx.fillText(label,124,y+28,430);
+    const showNames=names!==label;
+    if(showNames) {
+      ctx.font='400 15px "Card Text", Arial, sans-serif';
+      ctx.fillStyle=ink;
+      ctx.fillText(names,124,y+48,430);
     }
-    ctx.fillStyle="#662934";ctx.strokeStyle="#b88b50";ctx.lineWidth=2.5;
-    ctx.beginPath();ctx.arc(96,y,24,0,Math.PI*2);ctx.fill();ctx.stroke();
-    centered(ctx,String(group.value),y+9,30,38,"#fff4d5",96);
-    centered(ctx,label,y-8,22,108,"#32211b",198);
-    ctx.fillStyle="#32211b";ctx.textAlign="center";ctx.textBaseline="middle";
-    const names=group.cards.map(card=>card.name);
-    const nameLines=[];
-    for(let i=0;i<names.length;i+=2) nameLines.push(names.slice(i,i+2).join(" · "));
-    let nameSize=15;
-    do {
-      ctx.font=`400 ${nameSize}px "Card Text", Arial, sans-serif`;
-      if(nameLines.every(line=>ctx.measureText(line).width<=108) || nameSize<=11) break;
-      nameSize--;
-    } while(true);
-    nameLines.forEach((line,lineIndex)=>ctx.fillText(line,198,y+10+(lineIndex-(nameLines.length-1)/2)* (nameSize+1),108));
     const copy=referenceText(group);
-    let size=16;
-    let lines=[];
+    const copyTop=showNames ? 68 : 52;
+    let size=15,lines=[];
     do {
       ctx.font=`400 ${size}px "Card Text", Arial, sans-serif`;
-      lines=wrapText(ctx,copy,250);
-      if(lines.length*(size+2)<=84 || size<=11) break;
+      lines=wrapText(ctx,copy,500);
+      if(lines.length*(size+2)<=rowHeight-copyTop-8 || size<=11) break;
       size--;
     } while(true);
-    const visible=lines.slice(0,Math.max(1,Math.floor(84/(size+2))));
-    const leading=size+2;
-    ctx.fillStyle="#32211b";ctx.textAlign="left";ctx.textBaseline="middle";
-    visible.forEach((line,lineIndex)=>ctx.fillText(line,269,y+(lineIndex-(visible.length-1)/2)*leading,250));
-    ctx.textBaseline="alphabetic";
-    envelopes(ctx,group.cards.length,611,y);
+    const visible=lines.slice(0,Math.max(1,Math.floor((rowHeight-copyTop-8)/(size+2))));
+    ctx.textAlign="left";ctx.textBaseline="alphabetic";
+    visible.forEach((line,lineIndex)=>ctx.fillText(line,124,y+copyTop+lineIndex*(size+2),500));
+    envelopes(ctx,group.cards.length,640,y+30,ink);
     if(index<deck.length-1) {
-      ctx.fillStyle="#c7ac80"; ctx.fillRect(51,y+49,648,1);
+      ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(70,y+rowHeight-4);ctx.lineTo(680,y+rowHeight-4);ctx.stroke();
     }
   }
-  cartouche(ctx,extra.footer,997,495,31,22,ribbon);
+  if(extra.footer) centered(ctx,extra.footer,1008,20,560,ink);
 }
 function renderExtras() {
   const panels=[];
