@@ -330,21 +330,37 @@ function paint(ctx,group,card,image) {
   envelopes(ctx, group.cards.length, 375, 999, group.color);
   description(ctx,abilityText(group),group.descriptionFontSize || 35);
 }
-function envelopes(ctx,count,x,y,ink="#722c36") {
+function envelopes(ctx,count,x,y,ink="#722c36",maxPerRow=Infinity) {
   ctx.save();
   ctx.strokeStyle=ink;
   ctx.lineWidth=1.8;
-  for (let i=0;i<count;i++) {
-    const left=x+(i-(count-1)/2)*30-11;
-    ctx.fillStyle="#fff2ce";
-    ctx.fillRect(left,y-8,22,16);
-    ctx.strokeRect(left,y-8,22,16);
-    ctx.beginPath();
-    ctx.moveTo(left,y-8); ctx.lineTo(left+11,y+1); ctx.lineTo(left+22,y-8);
-    ctx.stroke();
-    ctx.fillStyle=ink;
-    ctx.beginPath(); ctx.arc(left+11,y+1,2.6,0,Math.PI*2); ctx.fill();
+  const iconWidth=22, iconGap=8;
+  let rows=[count];
+  if (maxPerRow<count) {
+    if (count===5) rows=[2,3];
+    else if (count===4) rows=[2,2];
+    else {
+      rows=[];
+      for (let i=0;i<count;i+=maxPerRow) rows.push(Math.min(maxPerRow,count-i));
+    }
   }
+  const rowGap=20;
+  rows.forEach((rowCount,rowIndex)=>{
+    const rowWidth=rowCount*iconWidth+(rowCount-1)*iconGap;
+    const startX=x-rowWidth/2;
+    const rowY=y+rowIndex*rowGap;
+    for (let i=0;i<rowCount;i++) {
+      const left=startX+i*(iconWidth+iconGap);
+      ctx.fillStyle="#fff2ce";
+      ctx.fillRect(left,rowY-8,iconWidth,16);
+      ctx.strokeRect(left,rowY-8,iconWidth,16);
+      ctx.beginPath();
+      ctx.moveTo(left,rowY-8); ctx.lineTo(left+iconWidth/2,rowY+1); ctx.lineTo(left+iconWidth,rowY-8);
+      ctx.stroke();
+      ctx.fillStyle=ink;
+      ctx.beginPath(); ctx.arc(left+iconWidth/2,rowY+1,2.6,0,Math.PI*2); ctx.fill();
+    }
+  });
   ctx.restore();
 }
 const defaultBoxColor="#60232c", defaultBorderColor="#d9b47d";
@@ -595,17 +611,17 @@ function paintCheatSheet(ctx,extra) {
     ctx.font='400 18px "Card Text", Arial, sans-serif';
     const nameLines=wrapText(ctx,names,280);
     nameLines.forEach((line,lineIndex)=>ctx.fillText(line,680,rowStart+30+lineIndex*20,280));
-    envelopes(ctx,group.cards.length,86,rowStart+62,"#722c36");
+    envelopes(ctx,group.cards.length,86,rowStart+70,"#722c36",3);
     const copy=referenceText(group);
     const descFont=14;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
     const descLines=wrapText(ctx,copy,510);
-    const descStart=rowStart+72;
+    const descStart=rowStart+108;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
     descLines.forEach((line,lineIndex)=>ctx.fillText(line,170,descStart+lineIndex*(descFont+4),510));
     const nameBottom=rowStart+30+(nameLines.length-1)*20;
     const descBottom=descStart+(descLines.length-1)*(descFont+4)+descFont;
-    const envBottom=rowStart+62+8;
+    const envBottom=rowStart+98;
     const rowHeight=Math.max(96, descBottom-rowStart+14, envBottom-rowStart+14, nameBottom-rowStart+14);
     if(index<deck.length-1) {
       ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
