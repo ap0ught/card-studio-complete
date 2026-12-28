@@ -328,7 +328,7 @@ function paint(ctx,group,card,image) {
   else centered(ctx,card.name.toUpperCase(),141,51,300,ink);
   ctx.restore();
   envelopes(ctx, group.cards.length, 375, 999, group.color);
-  description(ctx,abilityText(group),group.descriptionFontSize || 35);
+  description(ctx,abilityText(group),48);
 }
 function envelopes(ctx,count,x,y,ink="#722c36",maxPerRow=Infinity) {
   ctx.save();
@@ -868,10 +868,6 @@ function renderEditor() {
     group.description = value; previews.forEach(draw => draw());
     document.querySelectorAll(".rulebookPreviewText").forEach(p=>p.textContent=guideRules(group));
     save();
-  });
-  const descSize=node("input"); descSize.type="range"; descSize.min=12; descSize.max=48; descSize.step=1;
-  field(shared,"Ability text size",descSize,group.descriptionFontSize || 35,value=>{
-    group.descriptionFontSize=Number(value); previews.forEach(draw=>draw()); save();
   });
   shared.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2. Card slots are numbered from 1."));
   const referencePanel=node("section");
