@@ -962,7 +962,7 @@ function renderEditor() {
     loadPhoto(card).then(image=>paint(guideCanvas.getContext("2d"),group,card,image)).catch(()=>{});
     guideDetails.append(
       node("h3",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title),
-      node("p",group.description),
+      node("p",guideRules(group)),
       guideCanvas
     );
     panel.append(guideDetails);
