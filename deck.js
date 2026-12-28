@@ -613,10 +613,10 @@ function paintCheatSheet(ctx,extra) {
     nameLines.forEach((line,lineIndex)=>ctx.fillText(line,680,rowStart+30+lineIndex*20,280));
     envelopes(ctx,group.cards.length,86,rowStart+62,"#722c36",3);
     const copy=referenceText(group);
-    const descFont=12;
+    const descFont=14;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
     const descLines=wrapText(ctx,copy,510);
-    const descStart=rowStart+82;
+    const descStart=rowStart+62;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
     descLines.forEach((line,lineIndex)=>ctx.fillText(line,170,descStart+lineIndex*(descFont+4),510));
     const nameBottom=rowStart+30+(nameLines.length-1)*20;
