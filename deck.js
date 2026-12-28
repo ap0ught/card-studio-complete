@@ -606,32 +606,32 @@ function paintCheatSheet(ctx,extra) {
     centered(ctx,String(group.value),rowStart+39,28,36,extraTextInk(accent),86);
     ctx.fillStyle=ink;ctx.textAlign="left";ctx.textBaseline="alphabetic";
     ctx.font='700 24px "Card Display", Georgia, serif';
-    ctx.fillText(label,170,rowStart+24,300);
+    ctx.fillText(label,160,rowStart+24,300);
     ctx.textAlign="right";
     ctx.font='400 20px "Card Text", Arial, sans-serif';
     const nameLines=wrapText(ctx,names,280);
     nameLines.forEach((line,lineIndex)=>ctx.fillText(line,680,rowStart+24+lineIndex*24,280));
-    envelopes(ctx,group.cards.length,86,rowStart+60,"#722c36",3);
+    envelopes(ctx,group.cards.length,86,rowStart+62,"#722c36",3);
     const copy=referenceText(group);
-    const descFont=13;
+    const descFont=14;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
-    const descLines=wrapText(ctx,copy,510);
+    const descLines=wrapText(ctx,copy,520);
     const descStart=rowStart+24+nameLines.length*24+6;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    descLines.forEach((line,lineIndex)=>ctx.fillText(line,170,descStart+lineIndex*(descFont+3),510));
+    descLines.forEach((line,lineIndex)=>ctx.fillText(line,160,descStart+lineIndex*(descFont+4),520));
     const nameBottom=rowStart+24+nameLines.length*24;
-    const descBottom=descStart+(descLines.length-1)*(descFont+3)+descFont;
-    const envBottom=rowStart+60+ (group.cards.length>=5 ? 38 : 18)+16;
-    const leftHeight=60 + (group.cards.length>=5 ? 38 : 18) + 16;
+    const descBottom=descStart+(descLines.length-1)*(descFont+4)+descFont;
+    const envBottom=rowStart+62+ (group.cards.length>=5 ? 38 : 18)+16;
+    const leftHeight=62 + (group.cards.length>=5 ? 38 : 18) + 16;
     const rightHeight=descBottom-rowStart;
-    const rowHeight=Math.max(leftHeight,rightHeight)+6;
+    const rowHeight=Math.max(leftHeight,rightHeight)+4;
     if(index<deck.length-1) {
       ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(70,rowStart+rowHeight-4);ctx.lineTo(680,rowStart+rowHeight-4);ctx.stroke();
     }
     y=rowStart+rowHeight;
   }
-  if(extra.footer) centered(ctx,extraCopy(extra.footer), Math.max(1008, y+12), 20, 560, ink);
+  if(extra.footer) centered(ctx,"Cheaters never prosper! Always tell the truth!", Math.max(1008, y+12), 20, 560, ink);
 }
 function renderExtras() {
   const panels=[];
