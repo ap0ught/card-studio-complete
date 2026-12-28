@@ -948,9 +948,9 @@ function download(blob,name) {
   link.href=url; link.download=name; link.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-function marks(ctx,x,y) {
+function marks(ctx,x,y,w=750,h=1050) {
   ctx.beginPath();
-  for (const dx of [0,750]) for (const dy of [0,1050]) {
+  for (const dx of [0,w]) for (const dy of [0,h]) {
     const sx = dx ? 1 : -1, sy = dy ? 1 : -1;
     ctx.moveTo(x+dx+sx*5,y+dy); ctx.lineTo(x+dx+sx*19,y+dy);
     ctx.moveTo(x+dx,y+dy+sy*5); ctx.lineTo(x+dx,y+dy+sy*19);
@@ -1018,7 +1018,10 @@ async function renderSheet(entries,width,canvas=node("canvas")) {
     entries.forEach(({group,card,extra,extraIndex},index)=>{
       const image=images[index];
       const x=315+(index%3)*810, y=120+Math.floor(index/3)*1110;
+      // Print size: 63 x 88 mm at 300 dpi.
+      const cardW=744, cardH=1039;
       ctx.save(); ctx.translate(x,y);
+      ctx.scale(cardW/750,cardH/1050);
       ctx.beginPath();ctx.rect(0,0,750,1050);ctx.clip();
       if(extra && extraIndex>=6){
         ctx.translate(750,0);
@@ -1028,7 +1031,7 @@ async function renderSheet(entries,width,canvas=node("canvas")) {
       else if(extra) paintExtra(ctx,extra,image,extraIndex);
       else paint(ctx,group,card,image);
       ctx.restore();
-      marks(ctx,x,y);
+      marks(ctx,x,y,cardW,cardH);
     });
     return canvas;
 }
