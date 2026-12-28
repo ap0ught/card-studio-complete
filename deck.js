@@ -939,6 +939,15 @@ function renderEditor() {
       dragging.x=event.clientX; dragging.y=event.clientY; draw(); save();
     };
     canvas.onlostpointercapture = () => { dragging=null; };
+    canvas.style.cursor = "zoom-in";
+    let moved = false;
+    canvas.addEventListener("pointerdown", () => { moved = false; });
+    canvas.addEventListener("pointermove", () => { moved = true; });
+    canvas.addEventListener("click", () => {
+      if (moved) return;
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else canvas.requestFullscreen().catch(() => status("Full-screen view is not available in this browser."));
+    });
     panel.append(action("Reset crop",() => {
       Object.assign(card,{x:0,y:0,zoom:1}); zoom.value=1; draw(); save();
     }),action("Use default portrait",async () => {
