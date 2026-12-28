@@ -874,6 +874,37 @@ function renderEditor() {
     document.querySelectorAll(".rulebookPreviewText").forEach(p=>p.textContent=guideRules(group));
   });
   rulesPanel.append(node("small","Leave the rules snippet blank to use the card ability."));
+  const guideDetails=node("section");
+  guideDetails.className="rulebookPreview";
+  guideDetails.append(node("h3","Rulebook page preview"));
+  const guideRoster=node("div");
+  guideRoster.className="rulebookPreviewRoster";
+  guideRoster.style.display="flex";
+  guideRoster.style.flexWrap="wrap";
+  guideRoster.style.gap="4px";
+  for (const rosterCard of group.cards) {
+    const rosterCanvas=cardCanvas();
+    rosterCanvas.style.width="64px";
+    rosterCanvas.style.height="auto";
+    loadPhoto(rosterCard).then(image=>paint(rosterCanvas.getContext("2d"),group,rosterCard,image)).catch(()=>{});
+    const figure=node("figure");
+    figure.style.margin="0";
+    figure.style.width="64px";
+    figure.style.textAlign="center";
+    figure.style.fontSize="8px";
+    figure.append(rosterCanvas,node("figcaption",rosterCard.name));
+    guideRoster.append(figure);
+  }
+  const guideHeading=node("h3",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title);
+  guideHeading.className="rulebookPreviewHeading";
+  const guideText=node("p",guideRules(group));
+  guideText.className="rulebookPreviewText";
+  guideDetails.append(
+    guideHeading,
+    guideText,
+    guideRoster
+  );
+  shared.append(guideDetails);
   byId("cards").replaceChildren(...group.cards.map((card,index) => {
     const panel = node("section");
     panel.className = "individual";
@@ -960,37 +991,6 @@ function renderEditor() {
       try { await applyPhoto(defaultPhoto(group.value,index),++uploadRevision); }
       catch (error) { status(error.message); }
     }));
-    const guideDetails=node("section");
-    guideDetails.className="rulebookPreview";
-    guideDetails.append(node("h3","Rulebook page preview"));
-    const guideRoster=node("div");
-    guideRoster.className="rulebookPreviewRoster";
-    guideRoster.style.display="flex";
-    guideRoster.style.flexWrap="wrap";
-    guideRoster.style.gap="4px";
-    for (const rosterCard of group.cards) {
-      const rosterCanvas=cardCanvas();
-      rosterCanvas.style.width="64px";
-      rosterCanvas.style.height="auto";
-      loadPhoto(rosterCard).then(image=>paint(rosterCanvas.getContext("2d"),group,rosterCard,image)).catch(()=>{});
-      const figure=node("figure");
-      figure.style.margin="0";
-      figure.style.width="64px";
-      figure.style.textAlign="center";
-      figure.style.fontSize="8px";
-      figure.append(rosterCanvas,node("figcaption",rosterCard.name));
-      guideRoster.append(figure);
-    }
-    const guideHeading=node("h3",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title);
-    guideHeading.className="rulebookPreviewHeading";
-    const guideText=node("p",guideRules(group));
-    guideText.className="rulebookPreviewText";
-    guideDetails.append(
-      guideHeading,
-      guideText,
-      guideRoster
-    );
-    panel.append(guideDetails);
     return panel;
   }));
 }
