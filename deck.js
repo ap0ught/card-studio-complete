@@ -611,17 +611,17 @@ function paintCheatSheet(ctx,extra) {
     ctx.font='400 18px "Card Text", Arial, sans-serif';
     const nameLines=wrapText(ctx,names,280);
     nameLines.forEach((line,lineIndex)=>ctx.fillText(line,680,rowStart+30+lineIndex*20,280));
-    envelopes(ctx,group.cards.length,86,rowStart+66,"#722c36",3);
+    envelopes(ctx,group.cards.length,86,rowStart+62,"#722c36",3);
     const copy=referenceText(group);
     const descFont=12;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
     const descLines=wrapText(ctx,copy,510);
-    const descStart=rowStart+88;
+    const descStart=rowStart+82;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
     descLines.forEach((line,lineIndex)=>ctx.fillText(line,170,descStart+lineIndex*(descFont+4),510));
     const nameBottom=rowStart+30+(nameLines.length-1)*20;
     const descBottom=descStart+(descLines.length-1)*(descFont+4)+descFont;
-    const envBottom=rowStart+94;
+    const envBottom=rowStart+90;
     const rowHeight=Math.max(90, descBottom-rowStart+10, envBottom-rowStart+10, nameBottom-rowStart+10);
     if(index<deck.length-1) {
       ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
