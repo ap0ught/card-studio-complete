@@ -327,7 +327,7 @@ function paint(ctx,group,card,image) {
   if (frame) curvedName(ctx,card.name,ink);
   else centered(ctx,card.name.toUpperCase(),141,51,300,ink);
   ctx.restore();
-  envelopes(ctx, group.cards.length, 375, 999, group.color);
+  envelopes(ctx, group.cards.length, 375, 999, "#722c36");
   description(ctx,abilityText(group),48);
 }
 function envelopes(ctx,count,x,y,ink="#722c36",maxPerRow=Infinity) {
