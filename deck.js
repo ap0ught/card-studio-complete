@@ -624,6 +624,8 @@ function renderExtras() {
     const canvas=cardCanvas();
     const landscape=index>=6;
     if(landscape){canvas.width=1050;canvas.height=750;canvas.style.aspectRatio="7 / 5";}
+    canvas.style.cursor="zoom-in";
+    canvas.addEventListener("click",()=>{ if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); else canvas.requestFullscreen().catch(()=>status("Full-screen view is not available in this browser.")); });
     const ctx=canvas.getContext("2d");
     let image=null,revision=0;
     const draw=()=>landscape ? paintCarolers(ctx,extra,image) : paintExtra(ctx,extra,image,index);
