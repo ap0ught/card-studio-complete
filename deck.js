@@ -954,8 +954,9 @@ function renderEditor() {
       try { await applyPhoto(defaultPhoto(group.value,index),++uploadRevision); }
       catch (error) { status(error.message); }
     }));
-    const guideDetails=node("details");
-    guideDetails.append(node("summary","Rulebook page preview"));
+    const guideDetails=node("section");
+    guideDetails.className="rulebookPreview";
+    guideDetails.append(node("h3","Rulebook page preview"));
     const guideCanvas=cardCanvas();
     guideCanvas.style.width="96px";
     guideCanvas.style.height="auto";
