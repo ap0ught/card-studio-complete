@@ -583,16 +583,16 @@ function paintCheatSheet(ctx,extra) {
     const label=group.type || group.cards[0].name;
     const names=group.cards.map(card=>card.name).join(" / ");
     ctx.fillStyle=accent;
-    ctx.beginPath();ctx.arc(86,y+24,24,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(86,y+30,24,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle=extraBorderColor(extra);ctx.lineWidth=2;
     ctx.stroke();
-    centered(ctx,String(group.value),y+33,28,36,extraTextInk(accent),86);
+    centered(ctx,String(group.value),y+39,28,36,extraTextInk(accent),86);
     ctx.fillStyle=ink;ctx.textAlign="left";ctx.textBaseline="alphabetic";
     ctx.font='700 24px "Card Display", Georgia, serif';
-    ctx.fillText(label,124,y+24,300);
+    ctx.fillText(label,124,y+30,300);
     ctx.textAlign="right";
     ctx.font='400 18px "Card Text", Arial, sans-serif';
-    ctx.fillText(names,680,y+24,320);
+    ctx.fillText(names,680,y+30,320);
     const copy=referenceText(group);
     const copyTop=72;
     let size=15,lines=[];
@@ -605,7 +605,7 @@ function paintCheatSheet(ctx,extra) {
     const visible=lines.slice(0,Math.max(1,Math.floor((rowHeight-copyTop-8)/(size+2))));
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
     visible.forEach((line,lineIndex)=>ctx.fillText(line,124,y+copyTop+lineIndex*(size+2),500));
-    envelopes(ctx,group.cards.length,640,y+48,ink);
+    envelopes(ctx,group.cards.length,130,y+30,"#722c36");
     if(index<deck.length-1) {
       ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(70,y+rowHeight-4);ctx.lineTo(680,y+rowHeight-4);ctx.stroke();
