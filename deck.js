@@ -270,8 +270,8 @@ function wrapText(ctx,value,maxWidth) {
   if(line) lines.push(line);
   return lines;
 }
-function description(ctx, value) {
-  let lines, size = 35;
+function description(ctx, value, maxSize=35) {
+  let lines, size = maxSize;
   do {
     ctx.font = '400 '+size+'px "Card Text", Arial, sans-serif';
     lines = [];
@@ -328,7 +328,7 @@ function paint(ctx,group,card,image) {
   else centered(ctx,card.name.toUpperCase(),141,51,300,ink);
   ctx.restore();
   envelopes(ctx, group.cards.length, 375, 999, group.color);
-  description(ctx,abilityText(group));
+  description(ctx,abilityText(group),group.descriptionFontSize || 35);
 }
 function envelopes(ctx,count,x,y,ink="#722c36") {
   ctx.save();
@@ -849,6 +849,10 @@ function renderEditor() {
     document.querySelectorAll(".rulebookPreviewText").forEach(p=>p.textContent=guideRules(group));
     save();
   });
+  const descSize=node("input"); descSize.type="range"; descSize.min=12; descSize.max=48; descSize.step=1;
+  field(shared,"Ability text size",descSize,group.descriptionFontSize || 35,value=>{
+    group.descriptionFontSize=Number(value); previews.forEach(draw=>draw()); save();
+  });
   shared.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2. Card slots are numbered from 1."));
   const referencePanel=node("section");
   referencePanel.append(node("h3","Reference card"));
@@ -1176,6 +1180,7 @@ function validProject(project) {
     project.deck.every((group,i) => group?.value===8-i && [group.type,group.title,group.research,group.description].every(v=>typeof v==="string") &&
       /^#[0-9a-f]{6}$/i.test(group.color) &&
       (group.frameLayout===undefined || ["auto","type","name"].includes(group.frameLayout)) &&
+      (group.descriptionFontSize===undefined || Number.isFinite(group.descriptionFontSize) && group.descriptionFontSize>=12 && group.descriptionFontSize<=48) &&
       (group.frameArtwork===undefined || isFrameUpload(group.frameArtwork)) &&
       (group.ruleSnippet===undefined || typeof group.ruleSnippet==="string") &&
       (group.referenceDescription===undefined || typeof group.referenceDescription==="string") &&
