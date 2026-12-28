@@ -841,10 +841,14 @@ function renderEditor() {
   }));
   if (group.cards.length > 1) field(shared,"Type",node("input"),group.type,value => {
     group.type = value; heading.textContent=templateHeading(group);
-    renderTemplates(); previews.forEach(draw => draw()); save();
+    renderTemplates(); previews.forEach(draw => draw());
+    document.querySelectorAll(".rulebookPreviewHeading").forEach(h=>h.textContent=group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title);
+    save();
   });
   field(shared,"Shared ability",node("textarea"),group.description,value => {
-    group.description = value; previews.forEach(draw => draw()); save();
+    group.description = value; previews.forEach(draw => draw());
+    document.querySelectorAll(".rulebookPreviewText").forEach(p=>p.textContent=guideRules(group));
+    save();
   });
   shared.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2. Card slots are numbered from 1."));
   const referencePanel=node("section");
@@ -861,11 +865,13 @@ function renderEditor() {
   shared.append(rulesPanel);
   field(rulesPanel,"Role title (Card Guide only)",node("input"),group.title,value => {
     group.title = value; save();
+    document.querySelectorAll(".rulebookPreviewHeading").forEach(h=>h.textContent=group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title);
   });
   const snippet=node("textarea");
   snippet.rows=4;
   field(rulesPanel,"Rules snippet (Card Guide only)",snippet,group.ruleSnippet?.trim() ? group.ruleSnippet : group.description,value=>{
     group.ruleSnippet=value;save();
+    document.querySelectorAll(".rulebookPreviewText").forEach(p=>p.textContent=guideRules(group));
   });
   rulesPanel.append(node("small","Leave the rules snippet blank to use the card ability."));
   byId("cards").replaceChildren(...group.cards.map((card,index) => {
@@ -961,9 +967,13 @@ function renderEditor() {
     guideCanvas.style.width="96px";
     guideCanvas.style.height="auto";
     loadPhoto(card).then(image=>paint(guideCanvas.getContext("2d"),group,card,image)).catch(()=>{});
+    const guideHeading=node("h3",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title);
+    guideHeading.className="rulebookPreviewHeading";
+    const guideText=node("p",guideRules(group));
+    guideText.className="rulebookPreviewText";
     guideDetails.append(
-      node("h3",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title),
-      node("p",guideRules(group)),
+      guideHeading,
+      guideText,
       guideCanvas
     );
     panel.append(guideDetails);
