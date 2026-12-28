@@ -590,7 +590,7 @@ function paintCheatSheet(ctx,extra) {
     centered(ctx,String(group.value),rowStart+39,28,36,extraTextInk(accent),86);
     ctx.fillStyle=ink;ctx.textAlign="left";ctx.textBaseline="alphabetic";
     ctx.font='700 24px "Card Display", Georgia, serif';
-    ctx.fillText(label,150,rowStart+30,300);
+    ctx.fillText(label,170,rowStart+30,300);
     ctx.textAlign="right";
     ctx.font='400 18px "Card Text", Arial, sans-serif';
     const nameLines=wrapText(ctx,names,280);
@@ -599,10 +599,10 @@ function paintCheatSheet(ctx,extra) {
     const copy=referenceText(group);
     const descFont=14;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
-    const descLines=wrapText(ctx,copy,530);
+    const descLines=wrapText(ctx,copy,510);
     const descStart=rowStart+72;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    descLines.forEach((line,lineIndex)=>ctx.fillText(line,150,descStart+lineIndex*(descFont+4),530));
+    descLines.forEach((line,lineIndex)=>ctx.fillText(line,170,descStart+lineIndex*(descFont+4),510));
     const nameBottom=rowStart+30+(nameLines.length-1)*20;
     const descBottom=descStart+(descLines.length-1)*(descFont+4)+descFont;
     const envBottom=rowStart+62+8;
