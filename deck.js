@@ -1121,11 +1121,13 @@ async function renderExports() {
   })));
   const figures=[], sheets=[];
   for(let start=0;start<entries.length;start+=6){
-    const label="fronts-"+(1+start/6);
-    const name="mayfield-"+label+".jpg";
+    const label="letters-"+(1+start/6);
+    const name=label+".jpg";
     const preview=node("canvas");
     preview.width=480;preview.height=384;
     preview.setAttribute("aria-label","Preview of "+label);
+    preview.style.cursor="zoom-in";
+    preview.addEventListener("click",()=>{ if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); else preview.requestFullscreen().catch(()=>status("Full-screen view is not available in this browser.")); });
     const sheet={name,entries:entries.slice(start,start+6),preview};
     sheets.push(sheet);
     const figure=node("figure");
