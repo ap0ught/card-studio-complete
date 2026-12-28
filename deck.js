@@ -954,6 +954,18 @@ function renderEditor() {
       try { await applyPhoto(defaultPhoto(group.value,index),++uploadRevision); }
       catch (error) { status(error.message); }
     }));
+    const guideDetails=node("details");
+    guideDetails.append(node("summary","Rulebook page preview"));
+    const guideCanvas=cardCanvas();
+    guideCanvas.style.width="96px";
+    guideCanvas.style.height="auto";
+    loadPhoto(card).then(image=>paint(guideCanvas.getContext("2d"),group,card,image)).catch(()=>{});
+    guideDetails.append(
+      node("h3",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title),
+      node("p",group.description),
+      guideCanvas
+    );
+    panel.append(guideDetails);
     return panel;
   }));
 }
