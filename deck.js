@@ -1,17 +1,21 @@
 "use strict";
 const initial = [
-  [8,"","Queen","Princess / Santa",["Roxy"],"If you play or discard {{card:8:1}}, you’re out of the round."],
+  [8,"","Queen","Princess / Santa",["Roxie"],"If you play or discard {{card:8:1}}, you’re out of the round."],
   [7,"","Prince","Countess / Mrs. Claus",["Louie"],"If your two cards are {{card:7:1}} and either {{card:6:1}} or a {{type:5}} card, play {{card:7:1}}. You may also play {{card:7:1}} voluntarily."],
   [6,"","Advisor","King / Elf",["Asher"],"Trade your remaining hand card with another player’s hand card."],
   [5,"Kahres","General","Prince / Toys",["Caralena","Charlie"],"Choose any player, including yourself. They discard their hand without applying its ability and draw a replacement. If the deck is empty, use the reserve. If they discard {{card:8:1}}, they are out and do not draw."],
-  [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Other players’ card effects can’t affect you until the start of your next turn."],
-  [3,"Kier","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in."],
+  [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Until your next turn, card effects cannot target you."],
+  [3,"Kier","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Secretly compare your hand with another player. The player with the weaker hand is eliminated."],
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
-  [1,"Past times","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round."]
+  [1,"Pastimes","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose one player. Say a card name other than {{type:1}}. If the chosen player holds that card, they are eliminated."]
 ];
-const storyKey = "mayfield-hall-booklet-v1";
-let gameTitle = "";
-const displayTitle = () => gameTitle.trim() || "Untitled game";
+const defaultGameTitle = "Letters to Roxie";
+let gameTitle = defaultGameTitle;
+const displayTitle = () => gameTitle.trim() || defaultGameTitle;
+function applyDefaultGameTitle(title) {
+  const value = (title??"").trim();
+  return !value || value==="Untitled game" || value==="Letters for Favor" ? defaultGameTitle : title;
+}
 const colors = ["#53364e","#4b596c","#3c5a53","#674a34","#5c3940","#405969","#4c536e","#655031"];
 const defaultPhoto = (value,index) => "portraits/"+value+"-"+index+".jpg";
 const isDefaultPhoto = photo => /^portraits\/(?:[678]-0|[2345]-[01]|1-[0-4])\.jpg$/.test(photo);
@@ -78,21 +82,26 @@ function save() {
   clearTimeout(pendingSave);
   pendingSave = setTimeout(saveProject,200);
 }
+async function decodePhoto(src) {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error("A photograph could not be opened.");
+  return createImageBitmap(await response.blob());
+}
 function loadPhoto(card) {
   if (!card.photo) return Promise.resolve(null);
   if (!photos.has(card.photo)) {
-    const pending = new Promise((resolve,reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error("A photograph could not be opened."));
-      image.src = card.photo;
+    const pending = decodePhoto(card.photo).catch(() => {
+      throw new Error("A photograph could not be opened.");
     });
-    photos.set(card.photo,pending);
+    photos.set(card.photo, pending);
+    pending.catch(() => photos.delete(card.photo));
   }
   return photos.get(card.photo);
 }
 let christmasFrame = null;
 let noTypeFrame = null;
+let landscapeHollyFrame = null;
+let merryBackFrame = null;
 const uploadedFrames = new Map();
 const usesTypeBanner = group => group.frameLayout==="type" ||
   (group.frameLayout!=="name" && Boolean(group.type));
@@ -108,7 +117,7 @@ async function loadUploadedFrames() {
 const titleArtwork = "templates/longest-night-cover.jpg";
 const extraDefaults = [
   ["Title card","", "A Longest Night game · 2–4 players",titleArtwork],
-  ["Free-form card","","",titleArtwork],
+  ["Merry Christmas card","Merry Christmas","Love Mayfields 2026",""],
   ...[1,2,3,4].map(n=>["Cheat sheet "+n,"Deck Cheat Sheet","One envelope per card copy",""]),
   ["Mayfields","The Mayfield Carolers","","templates/mayfields-family.jpg"],
   ["Kiers","The Kiers Carolers","","templates/kiers-family.jpg"]
@@ -121,11 +130,29 @@ function migrateCarolers(items) {
       ? {...extra,heading:extraDefaults[index].heading} : extra;
   });
 }
+function migrateMerryChristmas(items) {
+  return items.map((extra,index)=>{
+    if(index!==1) return extra;
+    const next={...extra,label:extraDefaults[1].label};
+    if(!next.heading || next.heading==="Merry Christmas") next.heading=extraDefaults[1].heading;
+    if(!next.footer || next.footer==="Made with love 2026") next.footer=extraDefaults[1].footer;
+    if(!next.photo || next.photo===titleArtwork) next.photo=extraDefaults[1].photo;
+    return next;
+  });
+}
+function migrateExtras(items) {
+  return migrateMerryChristmas(migrateCarolers(items));
+}
 const oval = {x:375,y:480,rx:258,ry:319};
+const photoZoomRange={min:0.4,max:4};
+function photoZoom(card) {
+  const value=Number(card.zoom);
+  return Number.isFinite(value) ? Math.min(photoZoomRange.max,Math.max(photoZoomRange.min,value)) : 1;
+}
 function crop(card,image) {
-  const scale = Math.max(2*oval.rx/image.width,2*oval.ry/image.height)*card.zoom;
+  const scale = Math.max(2*oval.rx/image.width,2*oval.ry/image.height)*photoZoom(card);
   const width = scale*image.width, height = scale*image.height;
-  return {width,height, maxX:(width/2-oval.rx)/oval.rx,maxY:(height/2-oval.ry)/oval.ry};
+  return {width,height, maxX:Math.abs(width/2-oval.rx)/oval.rx,maxY:Math.abs(height/2-oval.ry)/oval.ry};
 }
 const clamp = (value,max) => Math.min(max,Math.max(-max,value));
 function centered(ctx,text,y,size,maxWidth,color="#fff4d5",x=375) {
@@ -186,6 +213,9 @@ function paintRank(ctx,value,color) {
   ctx.fillText(text,x,y);
   ctx.restore();
 }
+function extraCopy(text) {
+  return resolveDeckReferences(String(text || ""));
+}
 function resolveDeckReferences(text) {
   return text.replace(/\{\{(type|card):([1-8])(?::([1-5]))?\}\}/g,(match,kind,value,index)=>{
     const group=deck.find(item=>item.value===Number(value));
@@ -212,41 +242,33 @@ function normalizeRuleReferences(group,value) {
   if(group.value===7) text=text.replace(/\b(Louie|Asher|Kahres?)\b/g,name=>({
     Louie:"{{card:7:1}}",Asher:"{{card:6:1}}",Kahre:"{{type:5}}",Kahres:"{{type:5}}"
   })[name]);
-  if(group.value===8 || group.value===5) text=text.replace(/\bRoxy\b/g,"{{card:8:1}}");
+  if(group.value===8 || group.value===5) text=text.replace(/\bRox(?:y|ie)\b/g,"{{card:8:1}}");
   return text;
 }
 function normalizeDeckRules(groups) {
   for(const group of groups) {
     group.description=normalizeRuleReferences(group,group.description);
     if(group.ruleSnippet!==undefined)group.ruleSnippet=normalizeRuleReferences(group,group.ruleSnippet);
+    if(group.referenceDescription!==undefined)group.referenceDescription=normalizeRuleReferences(group,group.referenceDescription);
+    delete group.flavorText;
   }
 }
 function guideRules(group) {
   return group.ruleSnippet?.trim() ? resolveRuleText(group,group.ruleSnippet) : abilityText(group);
 }
-const defaultFlavor = {
-  8:"“Whoever delivers the most letters to me this night shall have my favor for a full year, from this Longest Night to the next.” Queen Roxy receives the letters and marks each delivery in the royal ledger. Kitchen deliveries do not count.",
-  7:"Prince Louie carries court notices and makes way for urgent dispatches. He takes the rule about kitchen deliveries personally.",
-  6:"Asher keeps the dispatch routes moving by exchanging one courier’s assignment with another’s.",
-  5:"Caralena and Charlie run the dispatch desk. If a courier takes a wrong turn or carries a spoiled letter, they recall it and issue a fresh one. One sealed envelope stays in reserve.",
-  4:"Christopher and Jolena keep the hearth room open as a courier sanctuary. While a runner warms up and dries their envelope, rival couriers have to wait.",
-  3:"Jacob and Vicky settle disputed dispatches by weighing their seals on the old brass scales. The weaker claim is turned away.",
-  2:"Nathan and Nova keep the mail register. When they investigate a delivery, they may inspect one envelope in private.",
-  1:"Gaming, Books, Thrifting, Pokemon, and Crafting each staff a checkpoint. A correct guess about the rank of a dispatch sends its courier back to the hall to wait for the next delivery."
-};
-function templateStoryPages() {
-  return [[8],[7,6],[5],[4],[3,2],[1]].flatMap((ranks,index)=>{
-    const groups=ranks.map(rank=>deck.find(group=>group.value===rank));
-    if(!groups.some(group=>group.flavorText?.trim()))return [];
-    return [{
-      index:index+1,
-      text:groups.map(group=>resolveDeckReferences(group.flavorText?.trim() || defaultFlavor[group.value])).join("\n\n")
-    }];
-  });
+function referenceText(group) {
+  return group.referenceDescription?.trim() ? resolveRuleText(group,group.referenceDescription) : abilityText(group);
 }
-function syncTemplateStory() {
-  const frame=document.querySelector("#world iframe");
-  frame?.contentWindow?.postMessage({kind:"template-story",pages:templateStoryPages()},location.origin);
+function wrapText(ctx,value,maxWidth) {
+  const lines=[];
+  let line="";
+  for(const word of value.split(/\s+/).filter(Boolean)) {
+    const next=line ? line+" "+word : word;
+    if(line && ctx.measureText(next).width>maxWidth) { lines.push(line); line=word; }
+    else line=next;
+  }
+  if(line) lines.push(line);
+  return lines;
 }
 function description(ctx, value) {
   let lines, size = 35;
@@ -325,11 +347,18 @@ function envelopes(ctx,count,x,y,ink="#722c36") {
   }
   ctx.restore();
 }
-function extraBorder(ctx) {
-  ctx.strokeStyle="#d9b47d"; ctx.lineWidth=4;
-  ctx.strokeRect(22,22,706,1006);
+const defaultBoxColor="#60232c", defaultBorderColor="#d9b47d";
+function extraBoxColor(extra) {
+  return extra.boxColor || extra.color || defaultBoxColor;
+}
+function extraBorderColor(extra) {
+  return extra.borderColor || defaultBorderColor;
+}
+function extraBorder(ctx,extra,width=750,height=1050) {
+  ctx.strokeStyle=extraBorderColor(extra); ctx.lineWidth=4;
+  ctx.strokeRect(22,22,width-44,height-44);
   ctx.lineWidth=1.5;
-  ctx.strokeRect(32,32,686,986);
+  ctx.strokeRect(32,32,width-64,height-64);
 }
 function goldScroll(ctx,x,y,mirror=1,scale=1) {
   ctx.save();
@@ -349,6 +378,14 @@ function goldScroll(ctx,x,y,mirror=1,scale=1) {
   }
   ctx.fillStyle="#f2cd80";ctx.beginPath();ctx.arc(4,1,3,0,Math.PI*2);ctx.fill();
   ctx.restore();
+}
+const defaultTitleBoxHeight=280, defaultFooterBoxHeight=50;
+const titleBoxHeightRange={min:80,max:520}, footerBoxHeightRange={min:28,max:180};
+const defaultTitleFontSize=96, defaultMerryHeadingFontSize=54, defaultMerryFooterFontSize=32;
+const titleFontSizeRange={min:28,max:140}, merryHeadingFontRange={min:20,max:90}, merryFooterFontRange={min:16,max:72};
+function extraBoxHeight(extra,key,fallback,range) {
+  const value=Number(extra[key]);
+  return Number.isFinite(value) ? Math.min(range.max,Math.max(range.min,value)) : fallback;
 }
 function cartouche(ctx,text,y,width,height,size,color) {
   if(!text)return;
@@ -372,6 +409,46 @@ function cartouche(ctx,text,y,width,height,size,color) {
   centered(ctx,text,y+size*.33,size,width-62,extraTextInk(color));
   ctx.restore();
 }
+function paintTitleCartouche(ctx,extra) {
+  const text=extraCopy(displayTitle());
+  if(!text)return;
+  const color=extraBoxColor(extra);
+  const height=extraBoxHeight(extra,"titleHeight",defaultTitleBoxHeight,titleBoxHeightRange);
+  const y=35+height/2,width=640;
+  const left=375-width/2,right=375+width/2;
+  goldScroll(ctx,left+8,y,-1,1.7);goldScroll(ctx,right-8,y,1,1.7);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(left,y);
+  ctx.bezierCurveTo(left+20,y-7,left+3,y-height/2,left+55,y-height/2);
+  ctx.quadraticCurveTo(375,y-height/2-17,right-55,y-height/2);
+  ctx.bezierCurveTo(right-3,y-height/2,right-20,y-7,right,y);
+  ctx.bezierCurveTo(right-20,y+7,right-3,y+height/2,right-55,y+height/2);
+  ctx.quadraticCurveTo(375,y+height/2+15,left+55,y+height/2);
+  ctx.bezierCurveTo(left+3,y+height/2,left+20,y+7,left,y);
+  ctx.closePath();
+  ctx.shadowColor="#100b08aa";ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+  ctx.fillStyle=color;ctx.fill();
+  ctx.shadowColor="transparent";
+  ctx.strokeStyle="#75501e";ctx.lineWidth=7;ctx.stroke();
+  ctx.strokeStyle="#e8c583";ctx.lineWidth=2.6;ctx.stroke();
+  const ink=extraTextInk(color);
+  const maxWidth=width-100,maxBlock=height-24;
+  const fontFamily='px "Card Display", Georgia, serif';
+  let size=extraBoxHeight(extra,"titleFontSize",defaultTitleFontSize,titleFontSizeRange),lines=[];
+  ctx.fillStyle=ink;ctx.textAlign="center";
+  do {
+    ctx.font="700 "+size+fontFamily;
+    lines=wrapText(ctx,text,maxWidth);
+    const tooWide=lines.some(line=>ctx.measureText(line).width>maxWidth);
+    if(!tooWide && lines.length*size*1.12<=maxBlock) break;
+    size-=2;
+  } while(size>16);
+  const lineHeight=size*1.12;
+  const start=y-((lines.length-1)*lineHeight)/2+size*.33;
+  for(const [index,line] of lines.entries()) ctx.fillText(line,375,start+index*lineHeight,maxWidth);
+  ctx.restore();
+}
 const extraBaseColor="#172825";
 function extraTextInk(color) {
   const value=parseInt(color.slice(1),16);
@@ -379,6 +456,10 @@ function extraTextInk(color) {
   return brightness>=145 ? "#201812" : "#fff4d5";
 }
 function paintCarolers(ctx,extra,image) {
+  if(extra.holly && landscapeHollyFrame) {
+    paintHollyCarolers(ctx,extra,image);
+    return;
+  }
   const color=extra.color || extraBaseColor, ink=extraTextInk(color);
   ctx.fillStyle=color;ctx.fillRect(0,0,1050,750);
   if(image){
@@ -386,16 +467,73 @@ function paintCarolers(ctx,extra,image) {
     const width=image.width*scale,height=image.height*scale;
     ctx.drawImage(image,(1050-width)/2,390-height/2,width,height);
   }
-  ctx.strokeStyle="#d9b47d";ctx.lineWidth=4;
-  ctx.strokeRect(22,22,1006,706);
-  ctx.lineWidth=1.5;ctx.strokeRect(32,32,986,686);
-  if(extra.heading)centered(ctx,extra.heading,85,46,936,ink,525);
+  extraBorder(ctx,extra,1050,750);
+  if(extra.heading)centered(ctx,extraCopy(extra.heading),85,46,936,ink,525);
   if(extra.footer){
-    ctx.fillStyle=extra.color || "#10151be8";ctx.fillRect(40,664,970,54);
-    centered(ctx,extra.footer,699,30,936,ink,525);
+    const box=extraBoxColor(extra);
+    ctx.fillStyle=extra.boxColor || extra.color || "#10151be8";ctx.fillRect(40,664,970,54);
+    centered(ctx,extraCopy(extra.footer),699,30,936,extraTextInk(box),525);
   }
 }
+function paintHollyCarolers(ctx,extra,image) {
+  const width=1050, height=750;
+  const mx=150/1484*width, my=110/1060*height;
+  const winW=width-2*mx, winH=height-118/1060*height-my;
+  ctx.fillStyle="#1c3010";
+  ctx.fillRect(0,0,width,height);
+  if(image){
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(mx,my,winW,winH);
+    ctx.clip();
+    const scale=Math.max(winW/image.width,winH/image.height);
+    const drawW=image.width*scale, drawH=image.height*scale;
+    ctx.drawImage(image,mx+(winW-drawW)/2,my+(winH-drawH)/2,drawW,drawH);
+    ctx.restore();
+  }
+  ctx.drawImage(landscapeHollyFrame,0,0,width,height);
+  if(extra.heading) centered(ctx,extraCopy(extra.heading),78,40,760,"#fff4d5",525);
+  if(extra.footer) centered(ctx,extraCopy(extra.footer),708,26,760,"#482e26",525);
+}
+const merryBackColor="#1c3010", merryBoxColor="#f3e6c8";
+function paintMerryChristmas(ctx,extra,image) {
+  const card=extra.color || merryBackColor;
+  const box=extra.boxColor || merryBoxColor;
+  ctx.fillStyle=card;
+  ctx.fillRect(0,0,750,1050);
+  if(image) {
+    const scale=Math.max(750/image.width,1050/image.height);
+    ctx.drawImage(image,(750-image.width*scale)/2,(1050-image.height*scale)/2,image.width*scale,image.height*scale);
+  }
+  if(merryBackFrame) ctx.drawImage(merryBackFrame,0,0,750,1050);
+  if(extra.borderColor || !merryBackFrame) extraBorder(ctx,extra);
+  const left=118, top=368, width=514, height=314, radius=18;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(left,top,width,height,radius);
+  ctx.fillStyle=box;
+  ctx.fill();
+  ctx.strokeStyle=extraBorderColor(extra);
+  ctx.lineWidth=7;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(left+14,top+14,width-28,height-28,12);
+  ctx.lineWidth=2.4;
+  ctx.stroke();
+  ctx.restore();
+  const ink=extraTextInk(box);
+  const headingSize=extraBoxHeight(extra,"headingFontSize",defaultMerryHeadingFontSize,merryHeadingFontRange);
+  const footerSize=extraBoxHeight(extra,"footerFontSize",defaultMerryFooterFontSize,merryFooterFontRange);
+  const headingY=500;
+  const footerY=headingY+Math.max(68,Math.round(headingSize*0.7+footerSize*0.55));
+  centered(ctx,extraCopy(extra.heading||extraDefaults[1].heading),headingY,headingSize,450,ink);
+  centered(ctx,extraCopy(extra.footer||extraDefaults[1].footer),footerY,footerSize,450,ink);
+}
 function paintExtra(ctx,extra,image,index) {
+  if(index===1) {
+    paintMerryChristmas(ctx,extra,image);
+    return;
+  }
   ctx.fillStyle=extra.color || extraBaseColor; ctx.fillRect(0,0,750,1050);
   if(image) {
     const scale=Math.max(750/image.width,1050/image.height);
@@ -404,54 +542,73 @@ function paintExtra(ctx,extra,image,index) {
   if(extra.color) {
     ctx.strokeStyle=extra.color;ctx.lineWidth=38;ctx.strokeRect(0,0,750,1050);
   }
-  extraBorder(ctx);
+  extraBorder(ctx,extra);
   if(index>=2 && index<=5) {
     paintCheatSheet(ctx,extra);
     return;
   }
-  cartouche(ctx,index===0?displayTitle():extra.heading,108,573,76,56,extra.color || "#60232c");
-  cartouche(ctx,extra.footer,980,548,50,30,extra.color || "#60232c");
+  const box=extraBoxColor(extra);
+  if(index===0) paintTitleCartouche(ctx,extra);
+  else cartouche(ctx,extraCopy(extra.heading),108,573,76,56,box);
+  if(index===0) {
+    const footerHeight=extraBoxHeight(extra,"footerHeight",defaultFooterBoxHeight,footerBoxHeightRange);
+    const footerSize=Math.max(16,Math.round(30*footerHeight/defaultFooterBoxHeight));
+    cartouche(ctx,extraCopy(extra.footer),1005-footerHeight/2,548,footerHeight,footerSize,box);
+  } else cartouche(ctx,extraCopy(extra.footer),980,548,50,30,box);
 }
 function paintCheatSheet(ctx,extra) {
-  const ribbon=extra.color || "#60232c";
-  cartouche(ctx,extra.heading,89,548,65,50,ribbon);
-  ctx.fillStyle="#f7e8c8"; ctx.fillRect(51,141,648,829);
-  ctx.strokeStyle="#c79b5c";ctx.lineWidth=4;ctx.strokeRect(51,141,648,829);
-  const headings=[["Number",96],["Name",202],["Card Names",399],["Envelopes",606]];
-  ctx.fillStyle="#652832";ctx.fillRect(51,141,648,49);
-  for(const [heading,x] of headings) centered(ctx,heading,174,23,138,"#fff4d5",x);
-  ctx.fillStyle="#c7ac80";
-  for(const x of [139,271,526]) ctx.fillRect(x,190,1,780);
+  const parchment=extra.color || "#f3e4c4";
+  const ink=extraTextInk(parchment);
+  const accent=extra.boxColor || extra.color || "#e0b44a";
+  ctx.fillStyle=parchment;
+  ctx.fillRect(0,0,750,1050);
+  extraBorder(ctx,extra);
+  const title=extraCopy(extra.heading || "Deck Cheat Sheet");
+  centered(ctx,title,78,34,520,ink);
+  ctx.strokeStyle=extraBorderColor(extra);
+  ctx.lineWidth=1.6;
+  ctx.beginPath();
+  ctx.moveTo(78,78);ctx.lineTo(168,78);
+  ctx.moveTo(582,78);ctx.lineTo(672,78);
+  ctx.stroke();
+  const top=112,bottom=968,rowHeight=(bottom-top)/deck.length;
   for(const [index,group] of deck.entries()) {
-    const y=238+index*97;
+    const y=top+index*rowHeight;
     const label=group.type || group.cards[0].name;
-    if(index%2===1){ctx.fillStyle="#eedbb6";ctx.fillRect(53,y-48,644,97);}
-    for(const x of [139,271,526]) {
-      ctx.fillStyle="#c7ac80";ctx.fillRect(x,y-48,1,97);
+    const names=group.cards.map(card=>card.name).join(" · ");
+    ctx.fillStyle=accent;
+    ctx.beginPath();ctx.arc(86,y+30,24,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=extraBorderColor(extra);ctx.lineWidth=2;
+    ctx.stroke();
+    centered(ctx,String(group.value),y+39,28,36,extraTextInk(accent),86);
+    ctx.fillStyle=ink;ctx.textAlign="left";ctx.textBaseline="alphabetic";
+    ctx.font='700 24px "Card Display", Georgia, serif';
+    ctx.fillText(label,124,y+28,430);
+    const showNames=names!==label;
+    if(showNames) {
+      ctx.font='400 15px "Card Text", Arial, sans-serif';
+      ctx.fillStyle=ink;
+      ctx.fillText(names,124,y+48,430);
     }
-    ctx.fillStyle="#662934";ctx.strokeStyle="#b88b50";ctx.lineWidth=2.5;
-    ctx.beginPath();ctx.arc(96,y,24,0,Math.PI*2);ctx.fill();ctx.stroke();
-    centered(ctx,String(group.value),y+9,30,38,"#fff4d5",96);
-    centered(ctx,label,y+7,26,118,"#32211b",204);
-    ctx.fillStyle="#32211b";ctx.textAlign="center";ctx.textBaseline="middle";
-    const names=group.cards.map(card=>card.name);
-    const lines=[];
-    for(let i=0;i<names.length;i+=2)lines.push(names.slice(i,i+2).join(" · "));
-    let size=29;
+    const copy=referenceText(group);
+    const copyTop=showNames ? 68 : 52;
+    let size=15,lines=[];
     do {
       ctx.font=`400 ${size}px "Card Text", Arial, sans-serif`;
-      if(lines.every(line=>ctx.measureText(line).width<=239) || size<=18)break;
+      lines=wrapText(ctx,copy,500);
+      if(lines.length*(size+2)<=rowHeight-copyTop-8 || size<=11) break;
       size--;
     } while(true);
-    const leading=size+1;
-    lines.forEach((line,index)=>ctx.fillText(line,398.5,y+(index-(lines.length-1)/2)*leading,239));
-    ctx.textBaseline="alphabetic";
-    envelopes(ctx,group.cards.length,611,y);
+    const visible=lines.slice(0,Math.max(1,Math.floor((rowHeight-copyTop-8)/(size+2))));
+    ctx.textAlign="left";ctx.textBaseline="alphabetic";
+    visible.forEach((line,lineIndex)=>ctx.fillText(line,124,y+copyTop+lineIndex*(size+2),500));
+    envelopes(ctx,group.cards.length,640,y+30,ink);
     if(index<deck.length-1) {
-      ctx.fillStyle="#c7ac80"; ctx.fillRect(51,y+49,648,1);
+      ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(70,y+rowHeight-4);ctx.lineTo(680,y+rowHeight-4);ctx.stroke();
     }
   }
-  cartouche(ctx,extra.footer,997,495,31,22,ribbon);
+  if(extra.footer) centered(ctx,extraCopy(extra.footer),1008,20,560,ink);
 }
 function renderExtras() {
   const panels=[];
@@ -471,19 +628,69 @@ function renderExtras() {
     }
     panel.append(node("h3",index===2?"Deck Cheat Sheet":extra.label),canvas);
     if(index===2)panel.append(node("small","Four identical copies print on the photo sheets."));
+    panel.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2."));
     const top=node("input"); top.maxLength=index===0?80:90;
-    field(panel,index===0?"Game title":"Top text",top,index===0?gameTitle:extra.heading,value=>{
+    field(panel,index===0?"Game title":index===1?"First line":"Top text",top,index===0?gameTitle:extra.heading,value=>{
       if(index===0) {gameTitle=value;byId("gameTitle").value=value;updateTitle();}
       else extra.heading=value;
       draw();save();
     });
     const bottom=node("input"); bottom.maxLength=90;
-    field(panel,"Bottom text",bottom,extra.footer,value=>{extra.footer=value;draw();save();});
+    field(panel,index===1?"Second line":"Bottom text",bottom,extra.footer,value=>{extra.footer=value;draw();save();});
+    if(index===0) {
+      const titleHeight=node("input");
+      titleHeight.type="range"; titleHeight.min=titleBoxHeightRange.min; titleHeight.max=titleBoxHeightRange.max; titleHeight.step=1;
+      field(panel,"Title box height",titleHeight,extraBoxHeight(extra,"titleHeight",defaultTitleBoxHeight,titleBoxHeightRange),value=>{
+        extra.titleHeight=Number(value); draw(); save();
+      });
+      const footerHeight=node("input");
+      footerHeight.type="range"; footerHeight.min=footerBoxHeightRange.min; footerHeight.max=footerBoxHeightRange.max; footerHeight.step=1;
+      field(panel,"Bottom box height",footerHeight,extraBoxHeight(extra,"footerHeight",defaultFooterBoxHeight,footerBoxHeightRange),value=>{
+        extra.footerHeight=Number(value); draw(); save();
+      });
+      const titleFontSize=node("input");
+      titleFontSize.type="range"; titleFontSize.min=titleFontSizeRange.min; titleFontSize.max=titleFontSizeRange.max; titleFontSize.step=1;
+      field(panel,"Game title font size",titleFontSize,extraBoxHeight(extra,"titleFontSize",defaultTitleFontSize,titleFontSizeRange),value=>{
+        extra.titleFontSize=Number(value); draw(); save();
+      });
+    }
+    if(index===1) {
+      const headingFontSize=node("input");
+      headingFontSize.type="range"; headingFontSize.min=merryHeadingFontRange.min; headingFontSize.max=merryHeadingFontRange.max; headingFontSize.step=1;
+      field(panel,"First line font size",headingFontSize,extraBoxHeight(extra,"headingFontSize",defaultMerryHeadingFontSize,merryHeadingFontRange),value=>{
+        extra.headingFontSize=Number(value); draw(); save();
+      });
+      const footerFontSize=node("input");
+      footerFontSize.type="range"; footerFontSize.min=merryFooterFontRange.min; footerFontSize.max=merryFooterFontRange.max; footerFontSize.step=1;
+      field(panel,"Second line font size",footerFontSize,extraBoxHeight(extra,"footerFontSize",defaultMerryFooterFontSize,merryFooterFontRange),value=>{
+        extra.footerFontSize=Number(value); draw(); save();
+      });
+    }
+    const cardFallback=index===1 ? merryBackColor : extraBaseColor;
     const color=node("input");color.type="color";
-    field(panel,"Card color",color,extra.color || extraBaseColor,value=>{extra.color=value;draw();save();});
+    field(panel,"Card color",color,extra.color || cardFallback,value=>{extra.color=value;draw();save();});
     panel.append(action("Reset card color",()=>{
-      delete extra.color;color.value=extraBaseColor;draw();save();
+      delete extra.color;color.value=cardFallback;draw();save();
     }));
+    const boxColor=node("input");boxColor.type="color";
+    field(panel,"Box color",boxColor,index===1 ? extra.boxColor || merryBoxColor : extraBoxColor(extra),value=>{extra.boxColor=value;draw();save();});
+    panel.append(action("Reset box color",()=>{
+      delete extra.boxColor;boxColor.value=index===1 ? merryBoxColor : extraBoxColor(extra);draw();save();
+    }));
+    const borderColor=node("input");borderColor.type="color";
+    field(panel,"Border color",borderColor,extraBorderColor(extra),value=>{extra.borderColor=value;draw();save();});
+    panel.append(action("Reset border color",()=>{
+      delete extra.borderColor;borderColor.value=defaultBorderColor;draw();save();
+    }));
+    if(index===7){
+      const hollyLabel=node("label","Holly background");
+      const holly=node("input");
+      holly.type="checkbox";
+      holly.checked=!!extra.holly;
+      holly.onchange=()=>{extra.holly=holly.checked;draw();save();};
+      hollyLabel.append(holly);
+      panel.append(hollyLabel);
+    }
     const upload=node("input"); upload.type="file"; upload.accept="image/*";
     field(panel,"Background artwork",upload,"",()=>{});
     upload.onchange=async ()=>{
@@ -536,8 +743,25 @@ function templateHeading(group) {
 }
 function updateDefaultTypeSpelling(groups) {
   for(const group of groups) {
-    if(group.value===1 && group.type==="Pastimes") group.type="Past times";
+    if(group.value===1 && (group.type==="Past times" || group.type==="Past Times")) group.type="Pastimes";
     if(group.value===3 && group.type==="Kiers") group.type="Kier";
+    if(group.value===8) {
+      for(const card of group.cards) {
+        if(card.name==="Roxy") card.name="Roxie";
+      }
+    }
+  }
+}
+const previousDefaultAbilities={
+  1:["Choose another player and guess their card value from 2 through 8. If you’re right, they’re out of the round.","Choose another player and guess their card value from 2 through 8. If you're right, they're out of the round."],
+  3:["Privately compare your remaining card with another player’s. The lower value is out of the round. On a tie, both stay in.","Privately compare your remaining card with another player's. The lower value is out of the round. On a tie, both stay in."],
+  4:["Other players’ card effects can’t affect you until the start of your next turn.","Other players' card effects can't affect you until the start of your next turn."]
+};
+function updateDefaultAbilityText(groups) {
+  for(const group of groups) {
+    const previous=previousDefaultAbilities[group.value];
+    const next=initial.find(entry=>entry[0]===group.value)?.[5];
+    if(previous && next && previous.includes(group.description)) group.description=next;
   }
 }
 async function loadPublishedDefaults() {
@@ -550,8 +774,8 @@ async function loadPublishedDefaults() {
       return;
     }
     deck=project.deck;
-    gameTitle=project.gameTitle??"";
-    if(project.extras)extras=project.extras;
+    gameTitle=applyDefaultGameTitle(project.gameTitle);
+    if(project.extras)extras=migrateExtras(project.extras);
   } catch {
     status("The published defaults could not load. Using the built-in deck.");
   }
@@ -617,8 +841,17 @@ function renderEditor() {
     group.description = value; previews.forEach(draw => draw()); save();
   });
   shared.append(node("small","Use {{type:5}} for a live group name or {{card:2:1}} for the first card at rank 2. Card slots are numbered from 1."));
+  const referencePanel=node("section");
+  referencePanel.append(node("h3","Reference card"));
+  shared.append(referencePanel);
+  const reference=node("textarea");
+  reference.rows=4;
+  field(referencePanel,"Reference card description",reference,group.referenceDescription?.trim() ? group.referenceDescription : group.description,value=>{
+    group.referenceDescription=value;save();
+  });
+  referencePanel.append(node("small","Leave the reference card description blank to use the shared ability on the cheat sheets."));
   const rulesPanel=node("section");
-  rulesPanel.append(node("h3","Rules and backstory"));
+  rulesPanel.append(node("h3","Card Guide"));
   shared.append(rulesPanel);
   field(rulesPanel,"Role title (Card Guide only)",node("input"),group.title,value => {
     group.title = value; save();
@@ -628,12 +861,7 @@ function renderEditor() {
   field(rulesPanel,"Rules snippet (Card Guide only)",snippet,group.ruleSnippet?.trim() ? group.ruleSnippet : group.description,value=>{
     group.ruleSnippet=value;save();
   });
-  const flavor=node("textarea");
-  flavor.rows=4;
-  field(rulesPanel,"Flavor text (Backstory & World)",flavor,group.flavorText?.trim() ? group.flavorText : defaultFlavor[group.value],value=>{
-    group.flavorText=value;save();syncTemplateStory();
-  });
-  rulesPanel.append(node("small","Leave the rules snippet blank to use the card ability. Leave flavor text blank to use the booklet’s existing copy unless another template on that page supplies flavor text."));
+  rulesPanel.append(node("small","Leave the rules snippet blank to use the card ability."));
   byId("cards").replaceChildren(...group.cards.map((card,index) => {
     const panel = node("section");
     panel.className = "individual";
@@ -654,9 +882,9 @@ function renderEditor() {
     file.accept = "image/*";
     field(panel,"Portrait",file,"",()=>{});
     const zoom = node("input");
-    zoom.type = "range"; zoom.min=1; zoom.max=4; zoom.step=.01;
-    field(panel,"Photo zoom",zoom,card.zoom,value => {
-      card.zoom = Number(value);
+    zoom.type = "range"; zoom.min=photoZoomRange.min; zoom.max=photoZoomRange.max; zoom.step=.01;
+    field(panel,"Photo zoom",zoom,photoZoom(card),value => {
+      card.zoom = photoZoom({zoom:value});
       if (image) {
         const {maxX,maxY} = crop(card,image);
         card.x=clamp(card.x,maxX); card.y=clamp(card.y,maxY);
@@ -869,9 +1097,9 @@ async function renderGuide() {
   }));
   const setup="Set aside one card face down as the reserve. With two players, set three additional cards aside face up. Deal one card to each player.";
   const turns="Draw one, then play one and resolve its ability. A protected player can’t be chosen by another player’s ability. If no eligible opponent exists for an opponent-only effect, it has no effect.";
-  const end="If only one courier remains, they deliver their letter. Otherwise, finish the turn in which the last card is drawn. Every remaining courier reveals their hand card. Highest value wins. Break ties by the total value of cards each tied courier discarded. If still tied, each tied courier delivers a letter to Queen Roxy and takes one heart.";
+  const end="If only one courier remains, they deliver their letter. Otherwise, finish the turn in which the last card is drawn. Every remaining courier reveals their hand card. Highest value wins. Break ties by the total value of cards each tied courier discarded. If still tied, each tied courier delivers a letter to Queen Roxie and takes one heart.";
   const pages=[guidePage(displayTitle(),node("p","Card Guide · 2–4 players"),node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night.")),
-    guidePage("Setup",node("p","In the bag: 16 cards, 16 heart tokens, and two foldable booklets."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns)),
+    guidePage("Setup",node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns)),
     guidePage("Values 8–7",...groups[0],...groups[1]),
     guidePage("Values 6–5",...groups[2],...groups[3]),
     guidePage("Values 4–3",...groups[4],...groups[5]),
@@ -896,24 +1124,34 @@ function validProject(project) {
       (group.frameLayout===undefined || ["auto","type","name"].includes(group.frameLayout)) &&
       (group.frameArtwork===undefined || isFrameUpload(group.frameArtwork)) &&
       (group.ruleSnippet===undefined || typeof group.ruleSnippet==="string") &&
+      (group.referenceDescription===undefined || typeof group.referenceDescription==="string") &&
       (group.flavorText===undefined || typeof group.flavorText==="string") &&
       Array.isArray(group.cards) && group.cards.length===initial[i][4].length &&
       group.cards.every(card=>typeof card?.name==="string" && typeof card.photo==="string" &&
         (!card.photo || isDefaultPhoto(card.photo) || /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(card.photo)) &&
-        Number.isFinite(card.x) && Number.isFinite(card.y) && card.zoom>=1 && card.zoom<=4)) &&
-    (project.story===null || Array.isArray(project.story) && project.story.length===8 &&
+        Number.isFinite(card.x) && Number.isFinite(card.y) && card.zoom>=photoZoomRange.min && card.zoom<=photoZoomRange.max)) &&
+    (project.story===undefined || project.story===null || Array.isArray(project.story) && project.story.length===8 &&
       project.story.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(text=>typeof text==="string")));
 }
 function validExtras(items) {
   return Array.isArray(items) && items.length===extraDefaults.length && items.every((extra,index)=>
-    extra?.label===extraDefaults[index].label &&
+    (extra?.label===extraDefaults[index].label || index===1 && extra?.label==="Free-form card") &&
     (extra.color===undefined || /^#[0-9a-f]{6}$/i.test(extra.color)) &&
+    (extra.boxColor===undefined || /^#[0-9a-f]{6}$/i.test(extra.boxColor)) &&
+    (extra.borderColor===undefined || /^#[0-9a-f]{6}$/i.test(extra.borderColor)) &&
+    (extra.holly===undefined || typeof extra.holly==="boolean") &&
+    (extra.titleHeight===undefined || Number.isFinite(extra.titleHeight) && extra.titleHeight>=titleBoxHeightRange.min && extra.titleHeight<=titleBoxHeightRange.max) &&
+    (extra.footerHeight===undefined || Number.isFinite(extra.footerHeight) && extra.footerHeight>=footerBoxHeightRange.min && extra.footerHeight<=footerBoxHeightRange.max) &&
+    (extra.titleFontSize===undefined || Number.isFinite(extra.titleFontSize) && extra.titleFontSize>=titleFontSizeRange.min && extra.titleFontSize<=titleFontSizeRange.max) &&
+    (extra.headingFontSize===undefined || Number.isFinite(extra.headingFontSize) && extra.headingFontSize>=merryHeadingFontRange.min && extra.headingFontSize<=merryHeadingFontRange.max) &&
+    (extra.footerFontSize===undefined || Number.isFinite(extra.footerFontSize) && extra.footerFontSize>=merryFooterFontRange.min && extra.footerFontSize<=merryFooterFontRange.max) &&
     [extra.heading,extra.footer].every(text=>typeof text==="string" && text.length<=90) &&
     typeof extra.photo==="string" && (extra.photo===extraDefaults[index].photo ||
+      index===1 && extra.photo===titleArtwork ||
       /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(extra.photo)));
 }
 byId("backup").onclick=() => {
-  const project={version:1,deck,gameTitle,extras,story:JSON.parse(localStorage.getItem(storyKey))};
+  const project={version:1,deck,gameTitle,extras};
   download(new Blob([JSON.stringify(project)],{type:"application/json"}),"mayfield-project.json");
 };
 byId("restore").onchange=async event => {
@@ -928,16 +1166,14 @@ byId("restore").onchange=async event => {
       signal:AbortSignal.timeout(3000)
     }).catch(()=>null);
     if(check?.status===422) throw new Error("This backup does not match the deployed deck format.");
-    if (!confirm("Replace this browser’s deck and saved booklet with this backup?")) return;
+    if (!confirm("Replace this browser’s deck with this backup?")) return;
     clearTimeout(pendingSave);
-    const restoredExtras=migrateCarolers(project.extras??extraDefaults.map(extra=>({...extra})));
+    const restoredExtras=migrateExtras(project.extras??extraDefaults.map(extra=>({...extra})));
     normalizeDeckRules(project.deck);
     await transact("readwrite",store=>store.put({deck:project.deck,gameTitle:project.gameTitle??"",extras:restoredExtras},"deck"));
-    if(project.story===null) localStorage.removeItem(storyKey);
-    else localStorage.setItem(storyKey,JSON.stringify(project.story));
-    deck=project.deck; updateDefaultTypeSpelling(deck);
+    deck=project.deck; updateDefaultTypeSpelling(deck); updateDefaultAbilityText(deck);
     extras=restoredExtras; gameTitle=project.gameTitle??""; byId("gameTitle").value=gameTitle; updateTitle();
-    photos.clear(); document.querySelector("iframe").src="mayfield-story-editor.html";
+    photos.clear();
     await loadUploadedFrames();
     await show(active); status("Project restored.");
   } catch(error) { status(error.message); }
@@ -945,13 +1181,12 @@ byId("restore").onchange=async event => {
 };
 async function show(tab) {
   active=tab;
-  for(const name of ["deck","extras","print","guide","world"]) byId(name).hidden=name!==tab;
+  for(const name of ["deck","extras","print","guide"]) byId(name).hidden=name!==tab;
   document.querySelectorAll("[data-tab]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.tab===tab)));
   if(tab==="deck") renderEditor();
   if(tab==="extras") renderExtras();
   if(tab==="print") await renderExports();
   if(tab==="guide") await renderGuide();
-  if(tab==="world") syncTemplateStory();
 }
 byId("printGuide").onclick=async () => { await renderGuide(); window.print(); };
 async function initialize() {
@@ -965,27 +1200,43 @@ async function initialize() {
     }),
     loadPhoto({photo:"templates/christmas-frame-name-only.png"}).then(image=>{noTypeFrame=image;}).catch(()=>{
       status("The name-only frame could not load. The standard frame will be used.");
+    }),
+    loadPhoto({photo:"templates/christmas-frame-landscape.png"}).then(image=>{landscapeHollyFrame=image;}).catch(()=>{
+      status("The landscape holly frame could not load.");
+    }),
+    loadPhoto({photo:"templates/christmas-frame-back.png"}).then(image=>{merryBackFrame=image;}).catch(()=>{
+      status("The Merry Christmas card back could not load.");
     })
   ]);
   const saved=await transact("readonly",store=>store.get("deck")).catch(()=>{
     status("Browser storage is unavailable. Use project backups to keep edits.");
     return null;
   });
+  let migratedDefaults=false;
   if(!saved) await loadPublishedDefaults();
   else {
     if(Array.isArray(saved)) deck=saved;
     else {
       ({deck,gameTitle}=saved);
-      if(validExtras(saved.extras)) extras=migrateCarolers(saved.extras);
+      gameTitle=applyDefaultGameTitle(gameTitle);
+      if(validExtras(saved.extras)) extras=migrateExtras(saved.extras);
     }
+    migratedDefaults=deck.some(group=>
+      (group.value===1 && (group.type==="Past times" || group.type==="Past Times")) ||
+      (group.value===8 && group.cards.some(card=>card.name==="Roxy")) ||
+      previousDefaultAbilities[group.value]?.includes(group.description)
+    );
     updateDefaultTypeSpelling(deck);
+    updateDefaultAbilityText(deck);
   }
+  gameTitle=applyDefaultGameTitle(gameTitle);
   for (const group of deck) group.cards.forEach((card,index) => {
     if (!card.photo) card.photo=defaultPhoto(group.value,index);
   });
   normalizeDeckRules(deck);
   byId("gameTitle").value=gameTitle;
   updateTitle();
+  if(saved && (migratedDefaults || (!Array.isArray(saved) && saved.gameTitle!==gameTitle))) await saveProject();
   await Promise.all([assets,loadUploadedFrames()]);
   const selectLinkedTemplate=()=>{
     const index=deck.findIndex(group=>location.hash==="#template-"+group.value);
@@ -1014,8 +1265,6 @@ async function initialize() {
     return row;
   }));
   window.addEventListener("hashchange",openTemplate);
-  document.querySelector("#world iframe").addEventListener("load",syncTemplateStory);
-  syncTemplateStory();
   selectLinkedTemplate();
   document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>show(button.dataset.tab).catch(error=>status(error.message)));
   await show("deck");
