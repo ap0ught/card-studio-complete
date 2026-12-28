@@ -605,7 +605,7 @@ function paintCheatSheet(ctx,extra) {
     const visible=lines.slice(0,Math.max(1,Math.floor((rowHeight-copyTop-8)/(size+2))));
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
     visible.forEach((line,lineIndex)=>ctx.fillText(line,124,y+copyTop+lineIndex*(size+2),500));
-    envelopes(ctx,group.cards.length,130,y+30,"#722c36");
+    envelopes(ctx,group.cards.length,124,y+60,"#722c36");
     if(index<deck.length-1) {
       ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(70,y+rowHeight-4);ctx.lineTo(680,y+rowHeight-4);ctx.stroke();
