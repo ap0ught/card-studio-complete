@@ -1178,6 +1178,12 @@ async function renderGuide() {
   const setup="Set aside one card face down as the reserve. With two players, set three additional cards aside face up. Deal one card to each player.";
   const turns="Draw one, then play one and resolve its ability. A protected player can’t be chosen by another player’s ability. If no eligible opponent exists for an opponent-only effect, it has no effect.";
   const end="If only one courier remains, they deliver their letter. Otherwise, finish the turn in which the last card is drawn. Every remaining courier reveals their hand card. Highest value wins. Break ties by the total value of cards each tied courier discarded. If still tied, each tied courier delivers a letter to Queen Roxie and takes one heart.";
+  const bracket="For 8 players, play single elimination:\n\n  P1 ─┐\n       ├─ W ─┐\n  P2 ─┘     │\n            ├─ W ─┐\n  P3 ─┐     │     │\n       ├─ W ─┘     │\n  P4 ─┘            │\n                   ├─ Champion\n  P5 ─┐            │\n       ├─ W ─┐     │\n  P6 ─┘     │     │\n            ├─ W ─┘\n  P7 ─┐     │\n       ├─ W ─┘\n  P8 ─┘";
+  const bracketPre=node("pre",bracket);
+  bracketPre.style.fontFamily="monospace";
+  bracketPre.style.fontSize="7pt";
+  bracketPre.style.whiteSpace="pre";
+  bracketPre.style.lineHeight="1.1";
   const pages=[guidePage(displayTitle(),node("p","Card Guide · 2–4 players"),node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night.")),
     guidePage("Setup",node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns)),
     guidePage("Values 8–7",...groups[0],...groups[1]),
@@ -1185,7 +1191,7 @@ async function renderGuide() {
     guidePage("Values 4–3",...groups[4],...groups[5]),
     guidePage("Values 2–1",...groups[6],...groups[7]),
     guidePage("End of the round",node("p",end),node("p","Take one heart per delivered letter and keep your hearts between rounds. Reach 7 hearts with two players, 5 with three, or 4 with four.")),
-    guidePage("The reserve",node("p",resolveDeckReferences("If the rank-5 ability ({{type:5}}) requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards {{card:8:1}} leaves the round without drawing.")))];
+    guidePage("The reserve",node("p",resolveDeckReferences("If the rank-5 ability ({{type:5}}) requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards {{card:8:1}} leaves the round without drawing.")),bracketPre)];
   byId("guidePreview").replaceChildren(...pages.map(page=>page.cloneNode(true)));
   byId("guidePreview").querySelectorAll("canvas").forEach((canvas,index) => {
     const source=pages.flatMap(page=>[...page.querySelectorAll("canvas")])[index];
