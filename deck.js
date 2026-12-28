@@ -1084,6 +1084,10 @@ async function zipSheets(sheets) {
 function afterPaint() {
   return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 }
+const CARD_MM_WIDTH = 63, CARD_MM_HEIGHT = 88;
+const cardPxAt300 = (mm) => Math.round(mm / 25.4 * 300);
+const CARD_W_300 = cardPxAt300(CARD_MM_WIDTH);
+const CARD_H_300 = cardPxAt300(CARD_MM_HEIGHT);
 async function renderSheet(entries,width,canvas=node("canvas")) {
     const images=await Promise.all(entries.map(({extra,card})=>loadPhoto(extra || card)));
     canvas.width=width;canvas.height=width*4/5;
@@ -1092,9 +1096,9 @@ async function renderSheet(entries,width,canvas=node("canvas")) {
     ctx.fillStyle="#fff"; ctx.fillRect(0,0,3000,2400);
     entries.forEach(({group,card,extra,extraIndex},index)=>{
       const image=images[index];
-      const x=315+(index%3)*810, y=120+Math.floor(index/3)*1110;
+      const x=324+(index%3)*804, y=131+Math.floor(index/3)*1099;
       // Print size: 63 x 88 mm at 300 dpi.
-      const cardW=744, cardH=1039;
+      const cardW=CARD_W_300, cardH=CARD_H_300;
       ctx.save(); ctx.translate(x,y);
       ctx.scale(cardW/750,cardH/1050);
       ctx.beginPath();ctx.rect(0,0,750,1050);ctx.clip();
