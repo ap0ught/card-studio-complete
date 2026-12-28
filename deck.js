@@ -463,9 +463,15 @@ function paintCarolers(ctx,extra,image) {
   const color=extra.color || extraBaseColor, ink=extraTextInk(color);
   ctx.fillStyle=color;ctx.fillRect(0,0,1050,750);
   if(image){
-    const scale=Math.min(988/image.width,590/image.height);
+    const fillWidth = extra.label==="Kiers" || (image.width/image.height < 1.4);
+    const scale = fillWidth ? Math.max(988/image.width,590/image.height) : Math.min(988/image.width,590/image.height);
     const width=image.width*scale,height=image.height*scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(31,95,988,590);
+    ctx.clip();
     ctx.drawImage(image,(1050-width)/2,390-height/2,width,height);
+    ctx.restore();
   }
   extraBorder(ctx,extra,1050,750);
   if(extra.heading)centered(ctx,extraCopy(extra.heading),85,46,936,ink,525);
