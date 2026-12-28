@@ -611,18 +611,18 @@ function paintCheatSheet(ctx,extra) {
     ctx.font='400 18px "Card Text", Arial, sans-serif';
     const nameLines=wrapText(ctx,names,280);
     nameLines.forEach((line,lineIndex)=>ctx.fillText(line,680,rowStart+30+lineIndex*20,280));
-    envelopes(ctx,group.cards.length,86,rowStart+70,"#722c36",3);
+    envelopes(ctx,group.cards.length,86,rowStart+66,"#722c36",3);
     const copy=referenceText(group);
     const descFont=12;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
     const descLines=wrapText(ctx,copy,510);
-    const descStart=rowStart+100;
+    const descStart=rowStart+88;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
     descLines.forEach((line,lineIndex)=>ctx.fillText(line,170,descStart+lineIndex*(descFont+4),510));
     const nameBottom=rowStart+30+(nameLines.length-1)*20;
     const descBottom=descStart+(descLines.length-1)*(descFont+4)+descFont;
-    const envBottom=rowStart+98;
-    const rowHeight=Math.max(96, descBottom-rowStart+12, envBottom-rowStart+12, nameBottom-rowStart+12);
+    const envBottom=rowStart+94;
+    const rowHeight=Math.max(90, descBottom-rowStart+10, envBottom-rowStart+10, nameBottom-rowStart+10);
     if(index<deck.length-1) {
       ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(70,rowStart+rowHeight-4);ctx.lineTo(680,rowStart+rowHeight-4);ctx.stroke();
