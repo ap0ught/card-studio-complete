@@ -580,7 +580,7 @@ function paintExtra(ctx,extra,image,index) {
 }
 function paintCheatSheet(ctx,extra,skipBg=false) {
   const parchment=extra.color || "#f3e4c4";
-  const ink=extraTextInk(parchment);
+  const ink="#000000";
   const accent=extra.boxColor || extra.color || "#e0b44a";
   if(!skipBg){ctx.fillStyle=parchment;ctx.fillRect(0,0,750,1050);}
   extraBorder(ctx,extra);
@@ -631,14 +631,14 @@ function paintCheatSheet(ctx,extra,skipBg=false) {
     ctx.beginPath();ctx.arc(86,rowStart+30,24,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle=extraBorderColor(extra);ctx.lineWidth=2;
     ctx.stroke();
-    centered(ctx,String(group.value),rowStart+39,28,36,extraTextInk(accent),86);
+    centered(ctx,String(group.value),rowStart+39,28,36,"#000000",86);
     envelopes(ctx,group.cards.length,86,rowStart+62,"#722c36",3);
     const copy=(group.type||group.cards[0].name)+" - "+referenceText(group);
     const descFont=chosenFont;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
     const descLines=chosenDescLines[index];
     const descStart=rowStart+32;
-    ctx.textAlign="left";ctx.textBaseline="alphabetic";
+    ctx.fillStyle=ink;ctx.textAlign="left";ctx.textBaseline="alphabetic";
     descLines.forEach((line,lineIndex)=>ctx.fillText(line,140,descStart+lineIndex*(descFont+4),560));
     const rowHeight=chosenRowHeights[index];
     if(index<deck.length-1) {
