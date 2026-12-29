@@ -1350,7 +1350,7 @@ async function renderGuide() {
   const bracket="For 8 players, play single elimination:\n\n  P1 ─┐\n       ├─ W ─┐\n  P2 ─┘     │\n            ├─ W ─┐\n  P3 ─┐     │     │\n       ├─ W ─┘     │\n  P4 ─┘            │\n                   ├─ Champion\n  P5 ─┐            │\n       ├─ W ─┐     │\n  P6 ─┘     │     │\n            ├─ W ─┘\n  P7 ─┐     │\n       ├─ W ─┘\n  P8 ─┘";
   const bracketPre=node("pre",bracket);
   bracketPre.style.fontFamily="monospace";
-  bracketPre.style.fontSize="7pt";
+  bracketPre.style.fontSize="8.5pt";
   bracketPre.style.whiteSpace="pre";
   bracketPre.style.lineHeight="1.1";
   // Page 1: Title card art. Page 8: Merry Christmas card art.
