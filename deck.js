@@ -1185,9 +1185,21 @@ async function renderExports() {
     catch(error) { status(error.message); }
     finally { downloadAll.disabled=false;downloadAll.textContent="Download all sheets (.zip)"; }
   });
+  const downloadBmp=action("Download all sheets (.bmp)",async ()=>{
+    downloadBmp.disabled=true;
+    downloadBmp.textContent="Preparing BMP…";
+    try {
+      for(const sheet of sheets) {
+        await afterPaint();
+        const canvas=await renderSheet(sheet.entries,3000);
+        canvas.toBlob(blob=>{ if(blob) download(blob,sheet.name.replace(".jpg",".bmp")); },"image/bmp");
+      }
+    } catch(error) { status(error.message); }
+    finally { downloadBmp.disabled=false;downloadBmp.textContent="Download all sheets (.bmp)"; }
+  });
   const toolbar=node("div");
   toolbar.style.flexBasis="100%";
-  toolbar.append(downloadAll);
+  toolbar.append(downloadAll,downloadBmp);
   holder.replaceChildren(toolbar,...figures);
   for(const sheet of sheets){
     await afterPaint();
