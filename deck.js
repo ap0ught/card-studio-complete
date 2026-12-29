@@ -1335,8 +1335,8 @@ async function renderGuide() {
       const figure=node("figure"), canvas=cardCanvas();
       paint(canvas.getContext("2d"),group,card,await loadPhoto(card));
       // Downsample the thumbnail for print to keep the PDF small.
-      const thumb=node("canvas"); thumb.width=188; thumb.height=263;
-      thumb.getContext("2d").drawImage(canvas,0,0,188,263);
+      const thumb=node("canvas"); thumb.width=375; thumb.height=525;
+      thumb.getContext("2d").drawImage(canvas,0,0,375,525);
       thumb.style.width="100%"; thumb.style.display="block";
       figure.append(thumb,node("figcaption",card.name)); roster.append(figure);
     }
