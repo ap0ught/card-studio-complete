@@ -1247,7 +1247,7 @@ async function renderGuide() {
   merryCanvas.style.height="100%";
   merryCanvas.style.display="block";
   const pages=[guidePage("",titleCanvas),
-    guidePage("Setup",node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night."),node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns)),
+    guidePage("Setup",node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night."),node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns),node("h2","8-Player Special Rules"),node("p","Combining two decks creates a 32-card deck for up to 8 players. Shuffle both 16-card decks together (32 total), set 1 card face-down aside. Optional: remove one Roxie so only one top card remains."),node("p","Token count: 13 tokens per box (26 total). Playing to 3 or 4 tokens per winner works best; 25 tokens lets eight players tie at 3 with 1 left to win."),node("p","Card backs must match so players cannot track which deck a card came from."),node("p","Two-Life Variant: Give 2 life tokens. First elimination: discard a life token, draw a new card, stay in. Out only on second elimination."),node("p","Card Count Trimming: Trim 2-4 extra Pastimes (1) cards; keep one Roxie (8) and one Louie (7).")),
     guidePage("Values 8–7",...groups[0],...groups[1]),
     guidePage("Values 6–5",...groups[2],...groups[3]),
     guidePage("Values 4–3",...groups[4],...groups[5]),
