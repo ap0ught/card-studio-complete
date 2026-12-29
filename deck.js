@@ -1411,6 +1411,13 @@ byId("saveGuideBmp").onclick=async () => {
     const col=i%4, row=Math.floor(i/4);
     ctx.drawImage(c, col*perW, row*perH, perW, perH);
   });
+  // Overlay guide sheet panels
+  const panels=[...sheet.querySelectorAll(".guidePage")];
+  panels.forEach((p,i)=>{
+    const col=i%4, row=Math.floor(i/4);
+    ctx.fillStyle="rgba(0,0,0,0.05)";
+    ctx.fillRect(col*perW,row*perH,perW,perH);
+  });
   canvas.toBlob(blob=>{ if(blob) download(blob,"mayfield-guide.bmp"); },"image/bmp");
 };
 async function initialize() {
