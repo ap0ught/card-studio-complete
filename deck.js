@@ -1180,8 +1180,9 @@ function encodeBmp(canvas) {
   return new Blob([buf],{type:"image/bmp"});
 }
 function sheetJpeg(canvas) {
-  try { return Promise.resolve(encodeTiff(canvas)); }
-  catch(err){ return Promise.reject(new Error("A print sheet could not be encoded.")); }
+  return new Promise((resolve,reject)=>{
+    canvas.toBlob(blob=>blob ? resolve(blob) : reject(new Error("A print sheet could not be encoded.")),"image/jpeg",.96);
+  });
 }
 const crcTable=Uint32Array.from({length:256},(_,value)=>{
   for(let bit=0;bit<8;bit++) value=(value>>>1)^((value&1)?0xedb88320:0);
@@ -1272,7 +1273,7 @@ async function renderExports() {
   const figures=[], sheets=[];
   for(let start=0;start<entries.length;start+=6){
     const label="letters-"+(1+start/6);
-    const name=label+".tiff";
+    const name=label+".jpeg";
     const preview=node("canvas");
     preview.width=480;preview.height=384;
     preview.setAttribute("aria-label","Preview of "+label);
@@ -1281,14 +1282,14 @@ async function renderExports() {
     const sheet={name,entries:entries.slice(start,start+6),preview};
     sheets.push(sheet);
     const figure=node("figure");
-    figure.append(preview,node("figcaption",label),action("Download TIFF",async event=>{
+    figure.append(preview,node("figcaption",label),action("Download JPEG",async event=>{
       const button=event.currentTarget;
-      button.disabled=true;button.textContent="Preparing TIFF…";
+      button.disabled=true;button.textContent="Preparing JPEG…";
       try {
         await afterPaint();
         download(await sheetJpeg(await renderSheet(sheet.entries,3000)),name);
       } catch(error) { status(error.message); }
-      finally {button.disabled=false;button.textContent="Download TIFF";}
+      finally {button.disabled=false;button.textContent="Download JPEG";}
     }));
     figures.push(figure);
   }
@@ -1306,7 +1307,7 @@ async function renderExports() {
       for(const sheet of sheets) {
         await afterPaint();
         const canvas=await renderSheet(sheet.entries,3000);
-        download(encodeBmp(canvas),sheet.name.replace(".tiff",".bmp"));
+        download(encodeBmp(canvas),sheet.name.replace(".jpeg",".bmp"));
       }
     } catch(error) { status(error.message); }
     finally { downloadBmp.disabled=false;downloadBmp.textContent="Download all sheets (.bmp)"; }
@@ -1471,7 +1472,7 @@ byId("backup").onclick=async () => {
     const label="letters-"+(1+start/6);
     const canvas=await renderSheet(entries.slice(start,start+6),3000);
     const blob=await sheetJpeg(canvas);
-    files.push({name:label+".tiff", blob});
+    files.push({name:label+".jpeg", blob});
   }
   download(await zipFiles(files),"letters-roxie-backup_"+timestamp()+"_"+Math.floor(Math.random()*100000)+".zip");
   status("Backup downloaded.");
