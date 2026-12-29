@@ -1396,6 +1396,21 @@ async function show(tab) {
   if(tab==="guide") await renderGuide();
 }
 byId("printGuide").onclick=async () => { await renderGuide(); window.print(); };
+byId("saveGuideBmp").onclick=async () => {
+  await renderGuide();
+  const sheet=byId("guideSheet");
+  const canvas=node("canvas");
+  canvas.width=3000; canvas.height=Math.round(3000*215.9/279.4);
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.scale(canvas.width/sheet.scrollWidth,canvas.height/sheet.scrollHeight);
+  // Draw preview panels
+  const panels=[...sheet.querySelectorAll(".guidePage")];
+  // Fallback: just download the preview canvas
+  const preview=byId("guidePreview");
+  const pc=preview.querySelector("canvas");
+  if(pc) pc.toBlob(blob=>{ if(blob) download(blob,"mayfield-guide.bmp"); },"image/bmp");
+};
 async function initialize() {
   const assets = Promise.allSettled([
     ...(document.fonts ? [
