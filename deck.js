@@ -1334,7 +1334,11 @@ async function renderGuide() {
     for(const card of group.cards) {
       const figure=node("figure"), canvas=cardCanvas();
       paint(canvas.getContext("2d"),group,card,await loadPhoto(card));
-      figure.append(canvas,node("figcaption",card.name)); roster.append(figure);
+      // Downsample the thumbnail for print to keep the PDF small.
+      const thumb=node("canvas"); thumb.width=188; thumb.height=263;
+      thumb.getContext("2d").drawImage(canvas,0,0,188,263);
+      thumb.style.width="100%"; thumb.style.display="block";
+      figure.append(thumb,node("figcaption",card.name)); roster.append(figure);
     }
     return [node("h2",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title),
       node("p",guideRules(group)),roster];
