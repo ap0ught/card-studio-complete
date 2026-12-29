@@ -578,12 +578,11 @@ function paintExtra(ctx,extra,image,index) {
     cartouche(ctx,extraCopy(extra.footer),1005-footerHeight/2,548,footerHeight,footerSize,box);
   } else cartouche(ctx,extraCopy(extra.footer),980,548,50,30,box);
 }
-function paintCheatSheet(ctx,extra) {
+function paintCheatSheet(ctx,extra,skipBg=false) {
   const parchment=extra.color || "#f3e4c4";
   const ink=extraTextInk(parchment);
   const accent=extra.boxColor || extra.color || "#e0b44a";
-  ctx.fillStyle=parchment;
-  ctx.fillRect(0,0,750,1050);
+  if(!skipBg){ctx.fillStyle=parchment;ctx.fillRect(0,0,750,1050);}
   extraBorder(ctx,extra);
   const title=extraCopy(extra.heading || "Deck Cheat Sheet");
   centered(ctx,title,78,34,520,ink);
@@ -1376,11 +1375,16 @@ async function renderGuide() {
   merryCanvas.style.width="100%";
   merryCanvas.style.height="100%";
   merryCanvas.style.display="block";
+  const cheatCanvas=cardCanvas();
+  paintCheatSheet(cheatCanvas.getContext("2d"),{...extras[2],color:"#ffffff"},true);
+  cheatCanvas.style.width="100%";
+  cheatCanvas.style.height="100%";
+  cheatCanvas.style.display="block";
   const pages=[guidePage("",titleCanvas),
     guidePage("The Tale",node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night. Couriers race through the snow, trading secrets and dodging elimination, to be the last one standing with the highest card. Set aside one card face down as the reserve. With two players, set three additional cards aside face up. Deal one card to each player."),node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("h2","On your turn"),node("p",turns),...groups[0],...groups[1]),
     guidePage("Values 6–4",...groups[2],...groups[3],...groups[4]),
     guidePage("Values 3–1",...groups[5],...groups[6],...groups[7]),
-    guidePage("Card Reference",...deck.map(group=>node("p",(group.type||group.cards[0].name)+" - "+referenceText(group)))),
+    guidePage("",cheatCanvas),
 
     guidePage("End of the Round",node("p",end),node("p","Take one heart per delivered letter and keep your hearts between rounds. Reach 7 hearts with two players, 5 with three, or 4 with four."),bracketPre),
     guidePage("8-Player Special Rules",node("p","Combining two decks of Letters to Roxie to play with 8 players. Merging two decks creates a 32-card deck that easily supports up to 8 people."),node("h2","Setup Adjustments"),node("p","Deck size: Shuffle both 16-card decks together (32 cards total), then set 1 card face-down to the side out of play as usual. Optional: Remove one of the two Roxie cards so there is still only one top card in the game."),node("p","Token count: Each box comes with 13 tokens (26 total). Playing to 3 or 4 tokens per winner works best; 25 tokens is the exact amount needed for eight players to tie at 3 tokens with 1 left to win."),node("p","Card backs: Make sure both copies have identical card backs so players cannot track who holds cards from the second deck."),node("h2","Recommended House Rules for 8 Players"),node("p","Two-Life Variant: Give each person 2 life tokens at the start of a round. The first time you are eliminated, discard a life token, draw a new card from the deck, and stay in the round. You are only out for the round on your second elimination."),node("p","Card Count Trimming: Simply doubling every card can make deduction harder because there are too many duplicates. If rounds feel too chaotic, try trimming 2-4 extra Pastimes (1) cards and keeping only one Roxie (8) and one Louie (7).")),
