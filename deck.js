@@ -1066,7 +1066,7 @@ function marks(ctx,x,y,w=750,h=1050) {
 }
 function sheetJpeg(canvas) {
   return new Promise((resolve,reject)=>{
-    canvas.toBlob(blob=>blob ? resolve(blob) : reject(new Error("A print sheet could not be encoded.")),"image/bmp");
+    canvas.toBlob(blob=>blob ? resolve(blob) : reject(new Error("A print sheet could not be encoded.")),"image/tiff");
   });
 }
 const crcTable=Uint32Array.from({length:256},(_,value)=>{
