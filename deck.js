@@ -1347,7 +1347,7 @@ byId("backup").onclick=async () => {
   pdfCtx.fillStyle="#fff";
   pdfCtx.fillRect(0,0,pdfCanvas.width,pdfCanvas.height);
   files.push({name:"card-guide.jpg", blob:new Promise(()=>{})===null?null:await new Promise(resolve=>pdfCanvas.toBlob(resolve,"image/jpeg",0.85))});
-  download(await zipFiles(files),"letters-roxie-backup_"+timestamp()+".zip");
+  download(await zipFiles(files),"letters-roxie-backup_"+timestamp()+"_"+Math.floor(Math.random()*100000)+".zip");
 };
 byId("restore").onchange=async event => {
   const file=event.target.files[0];
