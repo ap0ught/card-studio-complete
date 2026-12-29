@@ -1272,7 +1272,7 @@ async function renderExports() {
   const figures=[], sheets=[];
   for(let start=0;start<entries.length;start+=6){
     const label="letters-"+(1+start/6);
-    const name=label+".jpg";
+    const name=label+".tiff";
     const preview=node("canvas");
     preview.width=480;preview.height=384;
     preview.setAttribute("aria-label","Preview of "+label);
@@ -1306,7 +1306,7 @@ async function renderExports() {
       for(const sheet of sheets) {
         await afterPaint();
         const canvas=await renderSheet(sheet.entries,3000);
-        download(encodeBmp(canvas),sheet.name.replace(".jpg",".bmp").replace(".tiff",".bmp"));
+        download(encodeBmp(canvas),sheet.name.replace(".tiff",".bmp"));
       }
     } catch(error) { status(error.message); }
     finally { downloadBmp.disabled=false;downloadBmp.textContent="Download all sheets (.bmp)"; }
