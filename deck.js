@@ -1241,6 +1241,22 @@ async function renderSheet(entries,width,canvas=node("canvas")) {
     const ctx=canvas.getContext("2d");
     ctx.scale(width/3000,width/3000);
     ctx.fillStyle="#fff"; ctx.fillRect(0,0,3000,2400);
+    const allCarolers=entries.length>0 && entries.every(e=>e.extra && e.extraIndex>=6);
+    if(allCarolers) {
+      const slotH=2400/entries.length;
+      entries.forEach(({extra},index)=>{
+        const image=images[index];
+        const s=Math.min(3000/1050,slotH/750);
+        const dw=1050*s, dh=750*s;
+        const ox=(3000-dw)/2, oy=index*slotH+(slotH-dh)/2;
+        ctx.save();
+        ctx.translate(ox,oy);
+        ctx.scale(s,s);
+        paintCarolers(ctx,extra,image);
+        ctx.restore();
+      });
+      return canvas;
+    }
     entries.forEach(({group,card,extra,extraIndex},index)=>{
       const image=images[index];
       const x=324+(index%3)*804, y=131+Math.floor(index/3)*1099;
@@ -1267,7 +1283,7 @@ async function renderExports() {
   const holder=byId("exports");
   const entries=deck.flatMap(group=>group.cards.map(card=>({group,card})));
   entries.push(...extras.map((extra,index)=> index<2 ? null : ({
-    extra:index>=2 && index<=5 ? extras[2] : extra,
+    extra:index>=2 && index<=3 ? extras[2] : extra,
     extraIndex:index
   })).filter(Boolean));
   const figures=[], sheets=[];
@@ -1468,7 +1484,7 @@ byId("backup").onclick=async () => {
   const project={version:1,deck,gameTitle,extras};
   const files=[{name:"project.json", blob:new Blob([JSON.stringify(project)],{type:"application/json"})}];
   const entries=deck.flatMap(group=>group.cards.map(card=>({group,card})));
-  entries.push(...extras.map((extra,index)=> index<2 ? null : ({extra:index>=2 && index<=5 ? extras[2] : extra,extraIndex:index})).filter(Boolean));
+  entries.push(...extras.map((extra,index)=> index<2 ? null : ({extra:index>=2 && index<=3 ? extras[2] : extra,extraIndex:index})).filter(Boolean));
   for(let start=0;start<entries.length;start+=6) {
     const label="letters-"+(1+start/6);
     const canvas=await renderSheet(entries.slice(start,start+6),3000);
