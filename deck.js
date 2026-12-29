@@ -1266,10 +1266,10 @@ async function renderExports() {
   const version=++photoRenderVersion;
   const holder=byId("exports");
   const entries=deck.flatMap(group=>group.cards.map(card=>({group,card})));
-  entries.push(...extras.map((extra,index)=>({
+  entries.push(...extras.map((extra,index)=> index<2 ? null : ({
     extra:index>=2 && index<=5 ? extras[2] : extra,
     extraIndex:index
-  })));
+  })).filter(Boolean));
   const figures=[], sheets=[];
   for(let start=0;start<entries.length;start+=6){
     const label="letters-"+(1+start/6);
@@ -1468,7 +1468,7 @@ byId("backup").onclick=async () => {
   const project={version:1,deck,gameTitle,extras};
   const files=[{name:"project.json", blob:new Blob([JSON.stringify(project)],{type:"application/json"})}];
   const entries=deck.flatMap(group=>group.cards.map(card=>({group,card})));
-  entries.push(...extras.map((extra,index)=>({extra:index>=2 && index<=5 ? extras[2] : extra,extraIndex:index})));
+  entries.push(...extras.map((extra,index)=> index<2 ? null : ({extra:index>=2 && index<=5 ? extras[2] : extra,extraIndex:index})).filter(Boolean));
   for(let start=0;start<entries.length;start+=6) {
     const label="letters-"+(1+start/6);
     const canvas=await renderSheet(entries.slice(start,start+6),3000);
