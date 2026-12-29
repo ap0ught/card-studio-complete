@@ -1230,7 +1230,7 @@ async function renderGuide() {
   merryCanvas.style.width="1.2in";
   const pages=[guidePage(displayTitle(),titleCanvas,node("p","Card Guide · 2–4 players")),
     guidePage("The tale",node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night.")),
-    guidePage("Setup",node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns)),
+    guidePage("Setup",node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns.replace(/\. /g,". "))),
     guidePage("Values 8–5",...groups[0],...groups[1],...groups[2],...groups[3]),
     guidePage("Values 4–1",...groups[4],...groups[5],...groups[6],...groups[7]),
     guidePage("End of the round",node("p",end),node("p","Take one heart per delivered letter and keep your hearts between rounds. Reach 7 hearts with two players, 5 with three, or 4 with four.")),
