@@ -1345,6 +1345,7 @@ function zipFiles(files) {
   })();
 }
 byId("backup").onclick=async () => {
+  try {
   const project={version:1,deck,gameTitle,extras};
   const files=[{name:"project.json", blob:new Blob([JSON.stringify(project)],{type:"application/json"})}];
   const entries=deck.flatMap(group=>group.cards.map(card=>({group,card})));
@@ -1353,20 +1354,11 @@ byId("backup").onclick=async () => {
     const label="letters-"+(1+start/6);
     const canvas=await renderSheet(entries.slice(start,start+6),3000);
     const blob=await sheetJpeg(canvas);
-    files.push({name:label+".jpg", blob});
+    files.push({name:label+".tiff", blob});
   }
-  // Card Guide PDF: render the guide sheet to a compressed JPEG under 10 MB.
-  await renderGuide();
-  const sheet=byId("guideSheet");
-  const scale=1000/Math.max(sheet.scrollWidth,1);
-  const pdfCanvas=node("canvas");
-  pdfCanvas.width=Math.min(3000,Math.round(sheet.scrollWidth*(3000/sheet.scrollWidth)));
-  pdfCanvas.height=Math.round(pdfCanvas.width*7.95/10.5);
-  const pdfCtx=pdfCanvas.getContext("2d");
-  pdfCtx.fillStyle="#fff";
-  pdfCtx.fillRect(0,0,pdfCanvas.width,pdfCanvas.height);
-  files.push({name:"card-guide.jpg", blob:new Promise(()=>{})===null?null:await new Promise(resolve=>pdfCanvas.toBlob(resolve,"image/jpeg",0.85))});
   download(await zipFiles(files),"letters-roxie-backup_"+timestamp()+"_"+Math.floor(Math.random()*100000)+".zip");
+  status("Backup downloaded.");
+  } catch(error) { status(error.message || "Backup failed."); }
 };
 byId("restore").onchange=async event => {
   const file=event.target.files[0];
