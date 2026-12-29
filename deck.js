@@ -1368,16 +1368,10 @@ function guidePage(title,...contents) {
 async function renderGuide() {
   const groups=await Promise.all(deck.map(async group => {
     const roster=node("div"); roster.className="roster";
-    for(const card of group.cards) {
-      const figure=node("figure"), canvas=cardCanvas();
-      paint(canvas.getContext("2d"),group,card,await loadPhoto(card));
-      // Downsample the thumbnail for print to keep the PDF small.
-      const thumb=node("canvas"); thumb.width=375; thumb.height=525;
-      thumb.getContext("2d").drawImage(canvas,0,0,375,525);
-      thumb.style.width="100%"; thumb.style.display="block";
-      figure.append(thumb,node("figcaption",card.name)); roster.append(figure);
+    if(group.cards.length>1) {
+      roster.append(node("p",group.cards.map(card=>card.name).join(" / ")));
     }
-    return [node("h2",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title),
+    return [node("h2",group.cards.length>1 ? group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title : group.value+" — "+group.title),
       node("p",guideRules(group)),roster];
   }));
   const setup="Set aside one card face down as the reserve. With two players, set three additional cards aside face up. Deal one card to each player.";
