@@ -605,7 +605,7 @@ function paintCheatSheet(ctx,extra) {
     let total=0;
     for(const group of deck) {
       ctx.font=`400 ${f}px "Card Text", Arial, sans-serif`;
-      const descLines=wrapText(ctx,referenceText(group),600);
+      const descLines=wrapText(ctx,(group.type||group.cards[0].name)+" - "+referenceText(group),600);
       const leftHeight=40 + (group.cards.length>=5 ? 38 : 18) + 16;
       const descBottom=(descLines.length-1)*(f+4) + f;
       const rowHeight=Math.max(leftHeight,descBottom+24)+4;
@@ -622,7 +622,7 @@ function paintCheatSheet(ctx,extra) {
   }
   if(!chosenRowHeights.length) {
     chosenFont=12;
-    chosenDescLines=deck.map(group=>{ctx.font='400 12px "Card Text", Arial, sans-serif'; return wrapText(ctx,referenceText(group),600);});
+    chosenDescLines=deck.map(group=>{ctx.font='400 12px "Card Text", Arial, sans-serif'; return wrapText(ctx,(group.type||group.cards[0].name)+" - "+referenceText(group),600);});
     chosenRowHeights=deck.map((group,i)=>Math.max(40+(group.cards.length>=5?38:18)+16, (chosenDescLines[i].length-1)*16+12+24)+4);
   }
   let y=top;
@@ -634,7 +634,7 @@ function paintCheatSheet(ctx,extra) {
     ctx.stroke();
     centered(ctx,String(group.value),rowStart+39,28,36,extraTextInk(accent),86);
     envelopes(ctx,group.cards.length,86,rowStart+62,"#722c36",3);
-    const copy=referenceText(group);
+    const copy=(group.type||group.cards[0].name)+" - "+referenceText(group);
     const descFont=chosenFont;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
     const descLines=chosenDescLines[index];
@@ -1380,7 +1380,7 @@ async function renderGuide() {
     guidePage("The Tale",node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night. Couriers race through the snow, trading secrets and dodging elimination, to be the last one standing with the highest card. Set aside one card face down as the reserve. With two players, set three additional cards aside face up. Deal one card to each player."),node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("h2","On your turn"),node("p",turns),...groups[0],...groups[1]),
     guidePage("Values 6–4",...groups[2],...groups[3],...groups[4]),
     guidePage("Values 3–1",...groups[5],...groups[6],...groups[7]),
-    guidePage("Card Reference",...deck.map(group=>node("p",group.value+" · "+(group.type||group.cards[0].name)+" — "+group.title+": "+referenceText(group)))),
+    guidePage("Card Reference",...deck.map(group=>node("p",(group.type||group.cards[0].name)+" - "+referenceText(group)))),
 
     guidePage("End of the Round",node("p",end),node("p","Take one heart per delivered letter and keep your hearts between rounds. Reach 7 hearts with two players, 5 with three, or 4 with four."),bracketPre),
     guidePage("8-Player Special Rules",node("p","Combining two decks of Letters to Roxie to play with 8 players. Merging two decks creates a 32-card deck that easily supports up to 8 people."),node("h2","Setup Adjustments"),node("p","Deck size: Shuffle both 16-card decks together (32 cards total), then set 1 card face-down to the side out of play as usual. Optional: Remove one of the two Roxie cards so there is still only one top card in the game."),node("p","Token count: Each box comes with 13 tokens (26 total). Playing to 3 or 4 tokens per winner works best; 25 tokens is the exact amount needed for eight players to tie at 3 tokens with 1 left to win."),node("p","Card backs: Make sure both copies have identical card backs so players cannot track who holds cards from the second deck."),node("h2","Recommended House Rules for 8 Players"),node("p","Two-Life Variant: Give each person 2 life tokens at the start of a round. The first time you are eliminated, discard a life token, draw a new card from the deck, and stay in the round. You are only out for the round on your second elimination."),node("p","Card Count Trimming: Simply doubling every card can make deduction harder because there are too many duplicates. If rounds feel too chaotic, try trimming 2-4 extra Pastimes (1) cards and keeping only one Roxie (8) and one Louie (7).")),
