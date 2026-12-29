@@ -1512,6 +1512,61 @@ async function show(tab) {
   if(tab==="guide") await renderGuide();
 }
 byId("printGuide").onclick=async () => { await renderGuide(); window.print(); };
+async function guideCanvas() {
+  await renderGuide();
+  const sheet=byId("guideSheet");
+  const canvas=node("canvas");
+  canvas.width=3000; canvas.height=Math.round(3000*215.9/279.4);
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+  const preview=byId("guidePreview");
+  const canvases=[...preview.querySelectorAll("canvas")];
+  const perW=canvas.width/4, perH=canvas.height/2;
+  canvases.forEach((c,i)=>{ const col=i%4,row=Math.floor(i/4); ctx.drawImage(c,col*perW,row*perH,perW,perH); });
+  return canvas;
+}
+byId("saveGuidePdf").onclick=async () => {
+  try {
+    const canvas=await guideCanvas();
+    const jpegBlob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("encode failed")),"image/jpeg",0.92));
+    const jpegBytes=new Uint8Array(await jpegBlob.arrayBuffer());
+    const W=canvas.width,H=canvas.height;
+    const pageW=792, pageH=612;
+    const scale=Math.min(pageW/W,pageH/H);
+    const dw=W*scale, dh=H*scale;
+    const dx=(pageW-dw)/2, dy=(pageH-dh)/2;
+    const content=`q\n${dw} 0 0 ${dh} ${dx} ${dy} cm\n/Im1 Do\nQ\n`;
+    const contentBytes=new TextEncoder().encode(content);
+    // Build PDF
+    const parts=[];
+    const offsets=[];
+    function add(str){ parts.push(new TextEncoder().encode(str)); }
+    add("%PDF-1.4\n");
+    // obj 1 catalog
+    offsets.push(parts.reduce((a,b)=>a+b.length,0));
+    add("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+    offsets.push(parts.reduce((a,b)=>a+b.length,0));
+    add("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+    offsets.push(parts.reduce((a,b)=>a+b.length,0));
+    add(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+    offsets.push(parts.reduce((a,b)=>a+b.length,0));
+    add(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+    parts.push(jpegBytes);
+    add("\nendstream\nendobj\n");
+    offsets.push(parts.reduce((a,b)=>a+b.length,0));
+    add(`5 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+    parts.push(contentBytes);
+    add("\nendstream\nendobj\n");
+    const xrefOffset=parts.reduce((a,b)=>a+b.length,0);
+    let xref="xref\n0 6\n0000000000 65535 f \n";
+    for(const o of offsets) xref+=String(o).padStart(10,"0")+" 00000 n \n";
+    add(xref);
+    add(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+    const pdfBlob=new Blob(parts,{type:"application/pdf"});
+    download(pdfBlob,"mayfield-guide.pdf");
+    status("PDF downloaded.");
+  } catch(error) { status(error.message || "PDF failed."); }
+};
 byId("saveGuideBmp").onclick=async () => {
   await renderGuide();
   const sheet=byId("guideSheet");
