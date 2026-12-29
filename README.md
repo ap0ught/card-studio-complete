@@ -23,7 +23,7 @@ When the draw pile runs out, finish the current turn. If more than one courier r
 | 6 | Asher | Asher | Advisor |
 | 5 | Kahres | Caralena, Charlie | General |
 | 4 | Mayfield | Christopher, Jolena | Protector |
-| 3 | Kiers | Jacob, Vicky | Judge/Scales |
+| 3 | Kiers | Jacob, Vicki | Judge/Scales |
 | 2 | Kids | Nathan, Nova | Scholar/Teacher |
 | 1 | Pastimes | Gaming, Books, Thrifting, Pokemon, Crafting | Opposer |
 

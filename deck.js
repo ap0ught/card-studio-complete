@@ -5,7 +5,7 @@ const initial = [
   [6,"","Advisor","King / Elf",["Asher"],"Trade your remaining hand card with another player’s hand card."],
   [5,"Kahres","General","Prince / Toys",["Caralena","Charlie"],"Choose any player, including yourself. They discard their hand without applying its ability and draw a replacement. If the deck is empty, use the reserve. If they discard {{card:8:1}}, they are out and do not draw."],
   [4,"Mayfield","Protector","Handmaid / Snowman",["Christopher","Jolena"],"Until your next turn, card effects cannot target you."],
-  [3,"Kier","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicky"],"Secretly compare your hand with another player. The player with the weaker hand is eliminated."],
+  [3,"Kier","Judge/Scales","Baron / Gingerbread Man",["Jacob","Vicki"],"Secretly compare your hand with another player. The player with the weaker hand is eliminated."],
   [2,"Kids","Scholar/Teacher","Priest / Reindeer",["Nathan","Nova"],"Privately look at another player’s hand card."],
   [1,"Pastimes","Opposer","Guard / Krampus",["Gaming","Books","Thrifting","Pokemon","Crafting"],"Choose one player. Say a card name other than {{type:1}}. If the chosen player holds that card, they are eliminated."]
 ];
@@ -1220,14 +1220,22 @@ async function renderGuide() {
   bracketPre.style.fontSize="7pt";
   bracketPre.style.whiteSpace="pre";
   bracketPre.style.lineHeight="1.1";
-  const pages=[guidePage(displayTitle(),node("p","Card Guide · 2–4 players"),node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night.")),
+  // Page 1: Title card art. Page 8: Merry Christmas card art.
+  const extraImages=await Promise.all([loadPhoto(extras[0]),loadPhoto(extras[1])]);
+  const titleCanvas=cardCanvas();
+  paintExtra(titleCanvas.getContext("2d"),extras[0],extraImages[0],0);
+  titleCanvas.style.width="1.2in";
+  const merryCanvas=cardCanvas();
+  paintExtra(merryCanvas.getContext("2d"),extras[1],extraImages[1],1);
+  merryCanvas.style.width="1.2in";
+  const pages=[guidePage(displayTitle(),titleCanvas,node("p","Card Guide · 2–4 players")),
+    guidePage("The tale",node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night.")),
     guidePage("Setup",node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns)),
-    guidePage("Values 8–7",...groups[0],...groups[1]),
-    guidePage("Values 6–5",...groups[2],...groups[3]),
-    guidePage("Values 4–3",...groups[4],...groups[5]),
-    guidePage("Values 2–1",...groups[6],...groups[7]),
+    guidePage("Values 8–5",...groups[0],...groups[1],...groups[2],...groups[3]),
+    guidePage("Values 4–1",...groups[4],...groups[5],...groups[6],...groups[7]),
     guidePage("End of the round",node("p",end),node("p","Take one heart per delivered letter and keep your hearts between rounds. Reach 7 hearts with two players, 5 with three, or 4 with four.")),
-    guidePage("The reserve",node("p",resolveDeckReferences("If the rank-5 ability ({{type:5}}) requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards {{card:8:1}} leaves the round without drawing.")),bracketPre)];
+    guidePage("The reserve",node("p",resolveDeckReferences("If the rank-5 ability ({{type:5}}) requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards {{card:8:1}} leaves the round without drawing.")),bracketPre),
+    guidePage("Merry Christmas",merryCanvas)];
   byId("guidePreview").replaceChildren(...pages.map(page=>page.cloneNode(true)));
   byId("guidePreview").querySelectorAll("canvas").forEach((canvas,index) => {
     const source=pages.flatMap(page=>[...page.querySelectorAll("canvas")])[index];
