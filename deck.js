@@ -1209,7 +1209,9 @@ async function renderExports() {
 }
 function guidePage(title,...contents) {
   const page=node("article"); page.className="guidePage";
-  page.append(node("h2",title),...contents);
+  if(!title) page.classList.add("fullBleed");
+  if(title) page.append(node("h2",title));
+  page.append(...contents);
   return page;
 }
 async function renderGuide() {
@@ -1236,10 +1238,14 @@ async function renderGuide() {
   const extraImages=await Promise.all([loadPhoto(extras[0]),loadPhoto(extras[1])]);
   const titleCanvas=cardCanvas();
   paintExtra(titleCanvas.getContext("2d"),extras[0],extraImages[0],0);
-  titleCanvas.style.width="1.2in";
+  titleCanvas.style.width="100%";
+  titleCanvas.style.height="100%";
+  titleCanvas.style.display="block";
   const merryCanvas=cardCanvas();
   paintExtra(merryCanvas.getContext("2d"),extras[1],extraImages[1],1);
-  merryCanvas.style.width="1.2in";
+  merryCanvas.style.width="100%";
+  merryCanvas.style.height="100%";
+  merryCanvas.style.display="block";
   const pages=[guidePage("",titleCanvas),
     guidePage("The tale",node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night.")),
     guidePage("Setup",node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns.replace(/\. /g,". "))),
