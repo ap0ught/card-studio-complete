@@ -1243,18 +1243,38 @@ async function renderSheet(entries,width,canvas=node("canvas")) {
     ctx.fillStyle="#fff"; ctx.fillRect(0,0,3000,2400);
     const allCarolers=entries.length>0 && entries.every(e=>e.extra && e.extraIndex>=6);
     if(allCarolers) {
-      const slotH=2400/entries.length;
-      entries.forEach(({extra},index)=>{
-        const image=images[index];
-        const s=Math.min(3000/1050,slotH/750);
-        const dw=1050*s, dh=750*s;
-        const ox=(3000-dw)/2, oy=index*slotH+(slotH-dh)/2;
-        ctx.save();
-        ctx.translate(ox,oy);
-        ctx.scale(s,s);
-        paintCarolers(ctx,extra,image);
-        ctx.restore();
-      });
+      const n=entries.length;
+      if(n===2) {
+        // Rotate each caroler 90° and place side-by-side to fill the page.
+        const slotW=3000/n;
+        entries.forEach(({extra},index)=>{
+          const image=images[index];
+          const s=Math.min(slotW/750,2400/1050);
+          const dw=750*s, dh=1050*s;
+          const cx=index*slotW+(slotW-dw)/2+dw/2;
+          const cy=(2400-dh)/2+dh/2;
+          ctx.save();
+          ctx.translate(cx,cy);
+          ctx.rotate(Math.PI/2);
+          ctx.scale(s,s);
+          ctx.translate(-1050/2,-750/2);
+          paintCarolers(ctx,extra,image);
+          ctx.restore();
+        });
+      } else {
+        const slotH=2400/n;
+        entries.forEach(({extra},index)=>{
+          const image=images[index];
+          const s=Math.min(3000/1050,slotH/750);
+          const dw=1050*s, dh=750*s;
+          const ox=(3000-dw)/2, oy=index*slotH+(slotH-dh)/2;
+          ctx.save();
+          ctx.translate(ox,oy);
+          ctx.scale(s,s);
+          paintCarolers(ctx,extra,image);
+          ctx.restore();
+        });
+      }
       return canvas;
     }
     entries.forEach(({group,card,extra,extraIndex},index)=>{
