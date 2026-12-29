@@ -594,6 +594,47 @@ function paintCheatSheet(ctx,extra) {
   ctx.moveTo(582,78);ctx.lineTo(672,78);
   ctx.stroke();
   const top=112,bottom=968;
+  const available=bottom-top;
+  // Find the largest description font that fits all rows.
+  let chosenFont=14;
+  let chosenNameLines=[];
+  let chosenDescLines=[];
+  let chosenRowHeights=[];
+  for(let f=28; f>=10; f--) {
+    const nameLinesAll=[];
+    const descLinesAll=[];
+    const rowHeights=[];
+    let total=0;
+    for(const group of deck) {
+      const names=group.cards.map(card=>card.name).join(" / ");
+      ctx.font='400 20px "Card Text", Arial, sans-serif';
+      const nameLines=wrapText(ctx,names,280);
+      ctx.font=`400 ${f}px "Card Text", Arial, sans-serif`;
+      const descLines=wrapText(ctx,referenceText(group),520);
+      const leftHeight=62 + (group.cards.length>=5 ? 38 : 18) + 16;
+      const descStart=24 + nameLines.length*24 + 6;
+      const descBottom=descStart + (descLines.length-1)*(f+4) + f;
+      const rightHeight=descBottom;
+      const rowHeight=Math.max(leftHeight,rightHeight)+4;
+      nameLinesAll.push(nameLines);
+      descLinesAll.push(descLines);
+      rowHeights.push(rowHeight);
+      total += rowHeight;
+    }
+    if(total <= available) {
+      chosenFont=f;
+      chosenNameLines=nameLinesAll;
+      chosenDescLines=descLinesAll;
+      chosenRowHeights=rowHeights;
+      break;
+    }
+  }
+  if(!chosenRowHeights.length) {
+    chosenFont=10;
+    chosenNameLines=deck.map(group=>{ctx.font='400 20px "Card Text", Arial, sans-serif'; return wrapText(ctx,group.cards.map(c=>c.name).join(" / "),280);});
+    chosenDescLines=deck.map(group=>{ctx.font='400 10px "Card Text", Arial, sans-serif'; return wrapText(ctx,referenceText(group),520);});
+    chosenRowHeights=deck.map((group,i)=>Math.max(62+(group.cards.length>=5?38:18)+16, 24+chosenNameLines[i].length*24+6+(chosenDescLines[i].length-1)*14+10)+4);
+  }
   let y=top;
   for(const [index,group] of deck.entries()) {
     const rowStart=y;
@@ -609,22 +650,17 @@ function paintCheatSheet(ctx,extra) {
     ctx.fillText(label,160,rowStart+24,300);
     ctx.textAlign="right";
     ctx.font='400 20px "Card Text", Arial, sans-serif';
-    const nameLines=wrapText(ctx,names,280);
+    const nameLines=chosenNameLines[index];
     nameLines.forEach((line,lineIndex)=>ctx.fillText(line,680,rowStart+24+lineIndex*24,280));
     envelopes(ctx,group.cards.length,86,rowStart+62,"#722c36",3);
     const copy=referenceText(group);
-    const descFont=14;
+    const descFont=chosenFont;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
-    const descLines=wrapText(ctx,copy,520);
+    const descLines=chosenDescLines[index];
     const descStart=rowStart+24+nameLines.length*24+6;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
     descLines.forEach((line,lineIndex)=>ctx.fillText(line,160,descStart+lineIndex*(descFont+4),520));
-    const nameBottom=rowStart+24+nameLines.length*24;
-    const descBottom=descStart+(descLines.length-1)*(descFont+4)+descFont;
-    const envBottom=rowStart+62+ (group.cards.length>=5 ? 38 : 18)+16;
-    const leftHeight=62 + (group.cards.length>=5 ? 38 : 18) + 16;
-    const rightHeight=descBottom-rowStart;
-    const rowHeight=Math.max(leftHeight,rightHeight)+4;
+    const rowHeight=chosenRowHeights[index];
     if(index<deck.length-1) {
       ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(70,rowStart+rowHeight-4);ctx.lineTo(680,rowStart+rowHeight-4);ctx.stroke();
