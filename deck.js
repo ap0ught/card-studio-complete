@@ -564,7 +564,7 @@ function paintExtra(ctx,extra,image,index) {
   if(extra.color) {
     ctx.strokeStyle=extra.color;ctx.lineWidth=38;ctx.strokeRect(0,0,750,1050);
   }
-  extraBorder(ctx,extra);
+  if(!(index>=2 && index<=5)) extraBorder(ctx,extra);
   if(index>=2 && index<=5) {
     paintCheatSheet(ctx,extra);
     return;
@@ -583,7 +583,6 @@ function paintCheatSheet(ctx,extra,skipBg=false) {
   const ink="#000000";
   const accent=extra.boxColor || extra.color || "#e0b44a";
   if(!skipBg){ctx.fillStyle=parchment;ctx.fillRect(0,0,750,1050);}
-  extraBorder(ctx,extra);
   const title=extraCopy(extra.heading || "Deck Cheat Sheet");
   centered(ctx,title,78,34,520,ink);
   ctx.strokeStyle=extraBorderColor(extra);
