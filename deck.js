@@ -1281,9 +1281,73 @@ function validExtras(items) {
       index===1 && extra.photo===titleArtwork ||
       /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(extra.photo)));
 }
-byId("backup").onclick=() => {
+function timestamp() {
+  const now=new Date();
+  const pad=n=>String(n).padStart(2,"0");
+  return now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate())+"_"+pad(now.getHours())+"-"+pad(now.getMinutes());
+}
+function zipFiles(files) {
+  // files: [{name, blob}] — stored as standard ZIP entries.
+  const local=[], directory=[];
+  const encoder=new TextEncoder();
+  let offset=0, directorySize=0;
+  return (async () => {
+    for(const {name,blob} of files) {
+      const bytes=new Uint8Array(await blob.arrayBuffer());
+      const filename=encoder.encode(name);
+      let crc=0xffffffff;
+      for(const byte of bytes) crc=(crc>>>8)^crcTable[(crc^byte)&255];
+      crc=(crc^0xffffffff)>>>0;
+      const header=new DataView(new ArrayBuffer(30));
+      header.setUint32(0,0x04034b50,true);
+      header.setUint16(4,20,true);
+      header.setUint16(12,33,true);
+      header.setUint32(14,crc,true);
+      header.setUint32(18,bytes.length,true);
+      header.setUint32(22,bytes.length,true);
+      header.setUint16(26,filename.length,true);
+      const record=new DataView(new ArrayBuffer(46));
+      record.setUint32(0,0x02014b50,true);
+      record.setUint16(4,20,true);
+      new Uint8Array(record.buffer,6,26).set(new Uint8Array(header.buffer,4,26));
+      record.setUint32(42,offset,true);
+      local.push(header.buffer,filename,bytes.buffer);
+      directory.push(record.buffer,filename);
+      offset+=30+filename.length+bytes.length;
+      directorySize+=46+filename.length;
+    }
+    const end=new DataView(new ArrayBuffer(22));
+    end.setUint32(0,0x06054b50,true);
+    end.setUint16(8,files.length,true);
+    end.setUint16(10,files.length,true);
+    end.setUint32(12,directorySize,true);
+    end.setUint32(16,offset,true);
+    return new Blob([...local,...directory,end.buffer],{type:"application/zip"});
+  })();
+}
+byId("backup").onclick=async () => {
   const project={version:1,deck,gameTitle,extras};
-  download(new Blob([JSON.stringify(project)],{type:"application/json"}),"mayfield-project.json");
+  const files=[{name:"project.json", blob:new Blob([JSON.stringify(project)],{type:"application/json"})}];
+  const entries=deck.flatMap(group=>group.cards.map(card=>({group,card})));
+  entries.push(...extras.map((extra,index)=>({extra:index>=2 && index<=5 ? extras[2] : extra,extraIndex:index})));
+  for(let start=0;start<entries.length;start+=6) {
+    const label="letters-"+(1+start/6);
+    const canvas=await renderSheet(entries.slice(start,start+6),3000);
+    const blob=await sheetJpeg(canvas);
+    files.push({name:label+".jpg", blob});
+  }
+  // Card Guide PDF: render the guide sheet to a compressed JPEG under 10 MB.
+  await renderGuide();
+  const sheet=byId("guideSheet");
+  const scale=1000/Math.max(sheet.scrollWidth,1);
+  const pdfCanvas=node("canvas");
+  pdfCanvas.width=Math.min(3000,Math.round(sheet.scrollWidth*(3000/sheet.scrollWidth)));
+  pdfCanvas.height=Math.round(pdfCanvas.width*7.95/10.5);
+  const pdfCtx=pdfCanvas.getContext("2d");
+  pdfCtx.fillStyle="#fff";
+  pdfCtx.fillRect(0,0,pdfCanvas.width,pdfCanvas.height);
+  files.push({name:"card-guide.jpg", blob:new Promise(()=>{})===null?null:await new Promise(resolve=>pdfCanvas.toBlob(resolve,"image/jpeg",0.85))});
+  download(await zipFiles(files),"letters-roxie-backup_"+timestamp()+".zip");
 };
 byId("restore").onchange=async event => {
   const file=event.target.files[0];
