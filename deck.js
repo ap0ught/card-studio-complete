@@ -595,71 +595,52 @@ function paintCheatSheet(ctx,extra) {
   ctx.stroke();
   const top=112,bottom=968;
   const available=bottom-top;
-  // Find the largest description font that fits all rows.
+  // Find the largest description font that fits all rows (no title names).
   let chosenFont=14;
-  let chosenNameLines=[];
   let chosenDescLines=[];
   let chosenRowHeights=[];
-  for(let f=28; f>=10; f--) {
-    const nameLinesAll=[];
+  for(let f=36; f>=12; f--) {
     const descLinesAll=[];
     const rowHeights=[];
     let total=0;
     for(const group of deck) {
-      const names=group.cards.map(card=>card.name).join(" / ");
-      ctx.font='400 20px "Card Text", Arial, sans-serif';
-      const nameLines=wrapText(ctx,names,280);
       ctx.font=`400 ${f}px "Card Text", Arial, sans-serif`;
-      const descLines=wrapText(ctx,referenceText(group),520);
-      const leftHeight=62 + (group.cards.length>=5 ? 38 : 18) + 16;
-      const descStart=24 + nameLines.length*24 + 6;
-      const descBottom=descStart + (descLines.length-1)*(f+4) + f;
-      const rightHeight=descBottom;
-      const rowHeight=Math.max(leftHeight,rightHeight)+4;
-      nameLinesAll.push(nameLines);
+      const descLines=wrapText(ctx,referenceText(group),600);
+      const leftHeight=40 + (group.cards.length>=5 ? 38 : 18) + 16;
+      const descBottom=(descLines.length-1)*(f+4) + f;
+      const rowHeight=Math.max(leftHeight,descBottom+24)+4;
       descLinesAll.push(descLines);
       rowHeights.push(rowHeight);
       total += rowHeight;
     }
     if(total <= available) {
       chosenFont=f;
-      chosenNameLines=nameLinesAll;
       chosenDescLines=descLinesAll;
       chosenRowHeights=rowHeights;
       break;
     }
   }
   if(!chosenRowHeights.length) {
-    chosenFont=10;
-    chosenNameLines=deck.map(group=>{ctx.font='400 20px "Card Text", Arial, sans-serif'; return wrapText(ctx,group.cards.map(c=>c.name).join(" / "),280);});
-    chosenDescLines=deck.map(group=>{ctx.font='400 10px "Card Text", Arial, sans-serif'; return wrapText(ctx,referenceText(group),520);});
-    chosenRowHeights=deck.map((group,i)=>Math.max(62+(group.cards.length>=5?38:18)+16, 24+chosenNameLines[i].length*24+6+(chosenDescLines[i].length-1)*14+10)+4);
+    chosenFont=12;
+    chosenDescLines=deck.map(group=>{ctx.font='400 12px "Card Text", Arial, sans-serif'; return wrapText(ctx,referenceText(group),600);});
+    chosenRowHeights=deck.map((group,i)=>Math.max(40+(group.cards.length>=5?38:18)+16, (chosenDescLines[i].length-1)*16+12+24)+4);
   }
   let y=top;
   for(const [index,group] of deck.entries()) {
     const rowStart=y;
-    const label=group.type || group.cards[0].name;
-    const names=group.cards.map(card=>card.name).join(" / ");
     ctx.fillStyle=accent;
     ctx.beginPath();ctx.arc(86,rowStart+30,24,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle=extraBorderColor(extra);ctx.lineWidth=2;
     ctx.stroke();
     centered(ctx,String(group.value),rowStart+39,28,36,extraTextInk(accent),86);
-    ctx.fillStyle=ink;ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    ctx.font='700 24px "Card Display", Georgia, serif';
-    ctx.fillText(label,160,rowStart+24,300);
-    ctx.textAlign="right";
-    ctx.font='400 20px "Card Text", Arial, sans-serif';
-    const nameLines=chosenNameLines[index];
-    nameLines.forEach((line,lineIndex)=>ctx.fillText(line,680,rowStart+24+lineIndex*24,280));
     envelopes(ctx,group.cards.length,86,rowStart+62,"#722c36",3);
     const copy=referenceText(group);
     const descFont=chosenFont;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
     const descLines=chosenDescLines[index];
-    const descStart=rowStart+24+nameLines.length*24+6;
+    const descStart=rowStart+24;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    descLines.forEach((line,lineIndex)=>ctx.fillText(line,160,descStart+lineIndex*(descFont+4),520));
+    descLines.forEach((line,lineIndex)=>ctx.fillText(line,120,descStart+lineIndex*(descFont+4),610));
     const rowHeight=chosenRowHeights[index];
     if(index<deck.length-1) {
       ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
