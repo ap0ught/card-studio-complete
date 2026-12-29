@@ -1064,10 +1064,124 @@ function marks(ctx,x,y,w=750,h=1050) {
   }
   ctx.strokeStyle="#362a27"; ctx.lineWidth=2; ctx.stroke();
 }
+function encodeTiff(canvas) {
+  const ctx=canvas.getContext("2d");
+  const w=canvas.width,h=canvas.height;
+  const src=ctx.getImageData(0,0,w,h).data;
+  const rgb=new Uint8Array(w*h*3);
+  for(let i=0;i<w*h;i++){rgb[i*3]=src[i*4];rgb[i*3+1]=src[i*4+1];rgb[i*3+2]=src[i*4+2];}
+  // TIFF little-endian, uncompressed RGB.
+  const ifdEntries=13;
+  const headerSize=8;
+  const ifdSize=2+ifdEntries*12+4;
+  const imageOffset=headerSize+ifdSize;
+  const imageDataSize=w*h*3;
+  const bitsOffset=imageOffset+imageDataSize;
+  const bitsSize=6; // 3 shorts
+  const xresOffset=bitsOffset+bitsSize;
+  const xresSize=8;
+  const yresOffset=xresOffset+xresSize;
+  const yresSize=8;
+  const totalSize=yresOffset+yresSize;
+  const buf=new ArrayBuffer(totalSize);
+  const view=new DataView(buf);
+  const u8=new Uint8Array(buf);
+  // header
+  u8[0]=0x49;u8[1]=0x49; // II
+  view.setUint16(2,42,true);
+  view.setUint32(4,imageOffset? headerSize : headerSize,true); // offset to IFD = 8
+  view.setUint32(4,8,true);
+  // IFD at offset 8
+  let off=8;
+  view.setUint16(off,ifdEntries,true); off+=2;
+  const writeEntry=(tag,type,count,value)=>{
+    view.setUint16(off,tag,true); off+=2;
+    view.setUint16(off,type,true); off+=2;
+    view.setUint32(off,count,true); off+=4;
+    if(type===3 && count===1) view.setUint16(off,value,true); // SHORT
+    else view.setUint32(off,value,true); // LONG
+    off+=4;
+  };
+  // Type 3 = SHORT, 4 = LONG, 5 = RATIONAL
+  // We'll write entries with proper types by handling manually.
+  off=8+2;
+  // helper to write raw entry
+  function entry(tag,type,count,val){
+    view.setUint16(off,tag,true); off+=2;
+    view.setUint16(off,type,true); off+=2;
+    view.setUint32(off,count,true); off+=4;
+    if(type===3){ view.setUint16(off,val,true); view.setUint16(off+2,0,true); }
+    else if(type===4){ view.setUint32(off,val,true); }
+    else if(type===5){ view.setUint32(off,val,true); }
+    off+=4;
+  }
+  entry(256,3,1,w);          // ImageWidth SHORT
+  entry(257,3,1,h);          // ImageHeight SHORT
+  entry(258,3,3,bitsOffset); // BitsPerSample SHORT count3
+  entry(259,3,1,1);          // Compression
+  entry(262,3,1,2);          // PhotometricInterpretation RGB
+  entry(273,4,1,imageOffset);// StripOffsets
+  entry(277,3,1,3);          // SamplesPerPixel
+  entry(278,4,1,h);          // RowsPerStrip
+  entry(279,4,1,imageDataSize); // StripByteCounts
+  entry(282,5,1,xresOffset); // XResolution RATIONAL
+  entry(283,5,1,yresOffset); // YResolution RATIONAL
+  entry(284,3,1,1);          // PlanarConfiguration
+  entry(296,3,1,2);          // ResolutionUnit inch
+  view.setUint32(off,0,true); off+=4; // next IFD = 0
+  // image data
+  u8.set(rgb,imageOffset);
+  // bits per sample array
+  view.setUint16(bitsOffset,8,true);
+  view.setUint16(bitsOffset+2,8,true);
+  view.setUint16(bitsOffset+4,8,true);
+  // x resolution rational 300/1
+  view.setUint32(xresOffset,300,true);
+  view.setUint32(xresOffset+4,1,true);
+  view.setUint32(yresOffset,300,true);
+  view.setUint32(yresOffset+4,1,true);
+  return new Blob([buf],{type:"image/tiff"});
+}
+function encodeBmp(canvas) {
+  const ctx=canvas.getContext("2d");
+  const w=canvas.width,h=canvas.height;
+  const src=ctx.getImageData(0,0,w,h).data;
+  const rowSize=Math.floor((w*3+3)/4)*4;
+  const pixelSize=rowSize*h;
+  const fileSize=54+pixelSize;
+  const buf=new ArrayBuffer(fileSize);
+  const view=new DataView(buf);
+  const u8=new Uint8Array(buf);
+  u8[0]=0x42;u8[1]=0x4D;
+  view.setUint32(2,fileSize,true);
+  view.setUint32(10,54,true);
+  view.setUint32(14,40,true);
+  view.setInt32(18,w,true);
+  view.setInt32(22,h,true);
+  view.setUint16(26,1,true);
+  view.setUint16(28,24,true);
+  view.setUint32(30,0,true);
+  view.setUint32(34,pixelSize,true);
+  view.setInt32(38,2835,true);
+  view.setInt32(42,2835,true);
+  view.setUint32(46,0,true);
+  view.setUint32(50,0,true);
+  for(let y=0;y<h;y++){
+    const srcY=h-1-y;
+    const rowOffset=54+y*rowSize;
+    for(let x=0;x<w;x++){
+      const si=(srcY*w+x)*4;
+      const di=rowOffset+x*3;
+      u8[di]=src[si+2];
+      u8[di+1]=src[si+1];
+      u8[di+2]=src[si];
+    }
+  }
+  return new Blob([buf],{type:"image/bmp"});
+}
 function sheetJpeg(canvas) {
-  return new Promise((resolve,reject)=>{
-    canvas.toBlob(blob=>blob ? resolve(blob) : reject(new Error("A print sheet could not be encoded.")),"image/tiff");
-  });
+  try { return Promise.resolve(encodeTiff(canvas)); }
+  catch(err){ return Promise.reject(new Error("A print sheet could not be encoded.")); }
 }
 const crcTable=Uint32Array.from({length:256},(_,value)=>{
   for(let bit=0;bit<8;bit++) value=(value>>>1)^((value&1)?0xedb88320:0);
@@ -1167,14 +1281,14 @@ async function renderExports() {
     const sheet={name,entries:entries.slice(start,start+6),preview};
     sheets.push(sheet);
     const figure=node("figure");
-    figure.append(preview,node("figcaption",label),action("Download JPEG",async event=>{
+    figure.append(preview,node("figcaption",label),action("Download TIFF",async event=>{
       const button=event.currentTarget;
-      button.disabled=true;button.textContent="Preparing JPEG…";
+      button.disabled=true;button.textContent="Preparing TIFF…";
       try {
         await afterPaint();
         download(await sheetJpeg(await renderSheet(sheet.entries,3000)),name);
       } catch(error) { status(error.message); }
-      finally {button.disabled=false;button.textContent="Download JPEG";}
+      finally {button.disabled=false;button.textContent="Download TIFF";}
     }));
     figures.push(figure);
   }
@@ -1192,7 +1306,7 @@ async function renderExports() {
       for(const sheet of sheets) {
         await afterPaint();
         const canvas=await renderSheet(sheet.entries,3000);
-        canvas.toBlob(blob=>{ if(blob) download(blob,sheet.name.replace(".jpg",".bmp")); },"image/bmp");
+        download(encodeBmp(canvas),sheet.name.replace(".jpg",".bmp").replace(".tiff",".bmp"));
       }
     } catch(error) { status(error.message); }
     finally { downloadBmp.disabled=false;downloadBmp.textContent="Download all sheets (.bmp)"; }
@@ -1416,7 +1530,7 @@ byId("saveGuideBmp").onclick=async () => {
     ctx.fillStyle="rgba(0,0,0,0.05)";
     ctx.fillRect(col*perW,row*perH,perW,perH);
   });
-  canvas.toBlob(blob=>{ if(blob) download(blob,"mayfield-guide.bmp"); },"image/bmp");
+  download(encodeBmp(canvas),"mayfield-guide.bmp");
 };
 async function initialize() {
   const assets = Promise.allSettled([
