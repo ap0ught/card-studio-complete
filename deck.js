@@ -638,9 +638,9 @@ function paintCheatSheet(ctx,extra) {
     const descFont=chosenFont;
     ctx.font=`400 ${descFont}px "Card Text", Arial, sans-serif`;
     const descLines=chosenDescLines[index];
-    const descStart=rowStart+24;
+    const descStart=rowStart+32;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    descLines.forEach((line,lineIndex)=>ctx.fillText(line,120,descStart+lineIndex*(descFont+4),610));
+    descLines.forEach((line,lineIndex)=>ctx.fillText(line,140,descStart+lineIndex*(descFont+4),590));
     const rowHeight=chosenRowHeights[index];
     if(index<deck.length-1) {
       ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
