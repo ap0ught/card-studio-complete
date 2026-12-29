@@ -605,7 +605,7 @@ function paintCheatSheet(ctx,extra) {
     let total=0;
     for(const group of deck) {
       ctx.font=`400 ${f}px "Card Text", Arial, sans-serif`;
-      const descLines=wrapText(ctx,(group.type||group.cards[0].name)+" - "+referenceText(group),600);
+      const descLines=wrapText(ctx,(group.type||group.cards[0].name)+" - "+referenceText(group),560);
       const leftHeight=40 + (group.cards.length>=5 ? 38 : 18) + 16;
       const descBottom=(descLines.length-1)*(f+4) + f;
       const rowHeight=Math.max(leftHeight,descBottom+24)+4;
@@ -622,7 +622,7 @@ function paintCheatSheet(ctx,extra) {
   }
   if(!chosenRowHeights.length) {
     chosenFont=12;
-    chosenDescLines=deck.map(group=>{ctx.font='400 12px "Card Text", Arial, sans-serif'; return wrapText(ctx,(group.type||group.cards[0].name)+" - "+referenceText(group),600);});
+    chosenDescLines=deck.map(group=>{ctx.font='400 12px "Card Text", Arial, sans-serif'; return wrapText(ctx,(group.type||group.cards[0].name)+" - "+referenceText(group),560);});
     chosenRowHeights=deck.map((group,i)=>Math.max(40+(group.cards.length>=5?38:18)+16, (chosenDescLines[i].length-1)*16+12+24)+4);
   }
   let y=top;
@@ -640,7 +640,7 @@ function paintCheatSheet(ctx,extra) {
     const descLines=chosenDescLines[index];
     const descStart=rowStart+32;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    descLines.forEach((line,lineIndex)=>ctx.fillText(line,140,descStart+lineIndex*(descFont+4),590));
+    descLines.forEach((line,lineIndex)=>ctx.fillText(line,140,descStart+lineIndex*(descFont+4),560));
     const rowHeight=chosenRowHeights[index];
     if(index<deck.length-1) {
       ctx.strokeStyle="#c7ac80";ctx.lineWidth=1;
