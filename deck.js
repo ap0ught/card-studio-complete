@@ -1250,9 +1250,9 @@ async function renderGuide() {
     guidePage("Setup",node("p","On the Longest Night, the courier who delivers the most letters to the Queen earns her favor until the next Longest Night."),node("p","In the bag: 16 cards, 16 heart tokens, and the foldable Card Guide."),node("p","Put the hearts in a shared supply."),node("p",setup),node("h2","On your turn"),node("p",turns)),
     guidePage("Values 8–7",...groups[0],...groups[1]),
     guidePage("Values 6–5",...groups[2],...groups[3]),
-    guidePage("Values 4–3",...groups[4],...groups[5]),
-    guidePage("Values 2–1",...groups[6],...groups[7]),
-    guidePage("End & Reserve",node("p",end),node("p","Take one heart per delivered letter and keep your hearts between rounds. Reach 7 hearts with two players, 5 with three, or 4 with four."),node("p",resolveDeckReferences("If the rank-5 ability ({{type:5}}) requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards {{card:8:1}} leaves the round without drawing.")),bracketPre),
+    guidePage("Values 4–1",...groups[4],...groups[5],...groups[6],...groups[7]),
+    guidePage("End of the round",node("p",end),node("p","Take one heart per delivered letter and keep your hearts between rounds. Reach 7 hearts with two players, 5 with three, or 4 with four.")),
+    guidePage("The reserve",node("p",resolveDeckReferences("If the rank-5 ability ({{type:5}}) requires a replacement and the draw pile is empty, draw the face-down reserve. A player who discards {{card:8:1}} leaves the round without drawing.")),bracketPre),
     guidePage("8-Player Special Rules",node("p","Combining two decks of Letters to Roxie to play with 8 players. Merging two decks creates a 32-card deck that easily supports up to 8 people."),node("h2","Setup Adjustments"),node("p","Deck size: Shuffle both 16-card decks together (32 cards total), then set 1 card face-down to the side out of play as usual. Optional: Remove one of the two Roxie cards so there is still only one top card in the game."),node("p","Token count: Each box comes with 13 tokens (26 total). Playing to 3 or 4 tokens per winner works best; 25 tokens is the exact amount needed for eight players to tie at 3 tokens with 1 left to win."),node("p","Card backs: Make sure both copies have identical card backs so players cannot track who holds cards from the second deck."),node("h2","Recommended House Rules for 8 Players"),node("p","Two-Life Variant: Give each person 2 life tokens at the start of a round. The first time you are eliminated, discard a life token, draw a new card from the deck, and stay in the round. You are only out for the round on your second elimination."),node("p","Card Count Trimming: Simply doubling every card can make deduction harder because there are too many duplicates. If rounds feel too chaotic, try trimming 2-4 extra Pastimes (1) cards and keeping only one Roxie (8) and one Louie (7).")),
     guidePage("",merryCanvas)];
   byId("guidePreview").replaceChildren(...pages.map(page=>page.cloneNode(true)));
@@ -1262,7 +1262,7 @@ async function renderGuide() {
     canvas.style.width="48px"; canvas.getContext("2d").drawImage(source,0,0);
   });
   const slit=node("div"); slit.className="slit";
-  byId("guideSheet").replaceChildren(...[4,3,2,1,5,6,7,0].map(index=>pages[index]),slit);
+  byId("guideSheet").replaceChildren(...[4,3,2,1,5,6,8,0].map(index=>pages[index]),slit);
 }
 function validProject(project) {
   return project?.version===1 && (project.gameTitle===undefined || typeof project.gameTitle==="string" && project.gameTitle.length<=80) &&
