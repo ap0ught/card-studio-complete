@@ -1403,13 +1403,15 @@ byId("saveGuideBmp").onclick=async () => {
   canvas.width=3000; canvas.height=Math.round(3000*215.9/279.4);
   const ctx=canvas.getContext("2d");
   ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.scale(canvas.width/sheet.scrollWidth,canvas.height/sheet.scrollHeight);
-  // Draw preview panels
-  const panels=[...sheet.querySelectorAll(".guidePage")];
-  // Fallback: just download the preview canvas
+  // Render guide pages into canvas using guidePreview
   const preview=byId("guidePreview");
-  const pc=preview.querySelector("canvas");
-  if(pc) pc.toBlob(blob=>{ if(blob) download(blob,"mayfield-guide.bmp"); },"image/bmp");
+  const canvases=[...preview.querySelectorAll("canvas")];
+  const perW=canvas.width/4, perH=canvas.height/2;
+  canvases.forEach((c,i)=>{
+    const col=i%4, row=Math.floor(i/4);
+    ctx.drawImage(c, col*perW, row*perH, perW, perH);
+  });
+  canvas.toBlob(blob=>{ if(blob) download(blob,"mayfield-guide.bmp"); },"image/bmp");
 };
 async function initialize() {
   const assets = Promise.allSettled([
