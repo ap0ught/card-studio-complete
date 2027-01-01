@@ -1408,20 +1408,18 @@ function validProject(project) {
   return project && typeof project==="object" && !Array.isArray(project) && hasOnlyKeys(project,PROJECT_KEYS) && project.version===1 && (project.gameTitle===undefined || typeof project.gameTitle==="string" && project.gameTitle.length<=80) &&
     (project.extras===undefined || validExtras(project.extras)) &&
     Array.isArray(project.deck) && project.deck.length===8 &&
-    project.deck.every((group,i) => group && typeof group==="object" && hasOnlyKeys(group,GROUP_KEYS) && group.value===8-i && [group.type,group.title,group.research,group.description].every(v=>typeof v==="string") &&
+    project.deck.every((group,i) => group && typeof group==="object" && hasOnlyKeys(group,GROUP_KEYS) && group.value===8-i && [group.type,group.title,group.research,group.description].every(v=>typeof v==="string" && v.length<=200) && (group.ruleSnippet===undefined || typeof group.ruleSnippet==="string" && group.ruleSnippet.length<=500) && (group.referenceDescription===undefined || typeof group.referenceDescription==="string" && group.referenceDescription.length<=500) && (group.flavorText===undefined || typeof group.flavorText==="string" && group.flavorText.length<=500) &&
       /^#[0-9a-f]{6}$/i.test(group.color) &&
       (group.frameLayout===undefined || ["auto","type","name"].includes(group.frameLayout)) &&
       (group.descriptionFontSize===undefined || Number.isFinite(group.descriptionFontSize) && group.descriptionFontSize>=12 && group.descriptionFontSize<=48) &&
       (group.frameArtwork===undefined || isFrameUpload(group.frameArtwork)) &&
-      (group.ruleSnippet===undefined || typeof group.ruleSnippet==="string") &&
-      (group.referenceDescription===undefined || typeof group.referenceDescription==="string") &&
-      (group.flavorText===undefined || typeof group.flavorText==="string") &&
+
       Array.isArray(group.cards) && group.cards.length===initial[i][4].length &&
-      group.cards.every(card=>card && typeof card==="object" && hasOnlyKeys(card,CARD_KEYS) && typeof card.name==="string" && typeof card.photo==="string" &&
+      group.cards.every(card=>card && typeof card==="object" && hasOnlyKeys(card,CARD_KEYS) && typeof card.name==="string" && card.name.length<=40 && typeof card.photo==="string" &&
         (!card.photo || isDefaultPhoto(card.photo) || /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(card.photo)) &&
         Number.isFinite(card.x) && Number.isFinite(card.y) && card.zoom>=photoZoomRange.min && card.zoom<=photoZoomRange.max)) &&
     (project.story===undefined || project.story===null || Array.isArray(project.story) && project.story.length===8 &&
-      project.story.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(text=>typeof text==="string")));
+      project.story.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(text=>typeof text==="string" && text.length<=200)));
 }
 function validExtras(items) {
   return Array.isArray(items) && items.length===extraDefaults.length && items.every((extra,index)=> extra && typeof extra==="object" && hasOnlyKeys(extra,EXTRA_KEYS) &&

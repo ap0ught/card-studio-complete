@@ -2,6 +2,6 @@
   "name": "mayfield-card-studio",
   "private": true,
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }
