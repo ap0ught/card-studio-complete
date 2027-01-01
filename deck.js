@@ -1404,6 +1404,50 @@ const GROUP_KEYS=["value","type","title","research","description","color","frame
 const CARD_KEYS=["name","photo","x","y","zoom"];
 const EXTRA_KEYS=["label","heading","footer","photo","color","boxColor","borderColor","holly","titleHeight","footerHeight","titleFontSize","headingFontSize","footerFontSize"];
 function hasOnlyKeys(obj,allowed){return obj && typeof obj==="object" && !Array.isArray(obj) && Object.keys(obj).every(k=>allowed.includes(k)) && !Object.prototype.hasOwnProperty.call(obj,"__proto__");}
+function unzipStored(buffer) {
+  const view=new DataView(buffer);
+  const u8=new Uint8Array(buffer);
+  // find end of central directory
+  let eocd=-1;
+  for(let i=buffer.byteLength-22;i>=0;i--){
+    if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}
+  }
+  if(eocd<0) throw new Error("Not a valid ZIP file.");
+  const cdOffset=view.getUint32(eocd+16,true);
+  const cdSize=view.getUint32(eocd+12,true);
+  const entries=new Map();
+  let pos=cdOffset;
+  const end=cdOffset+cdSize;
+  while(pos<end){
+    if(view.getUint32(pos,true)!==0x02014b50) break;
+    const nameLen=view.getUint16(pos+28,true);
+    const extraLen=view.getUint16(pos+30,true);
+    const commentLen=view.getUint16(pos+32,true);
+    const method=view.getUint16(pos+10,true);
+    const size=view.getUint32(pos+24,true);
+    const localOffset=view.getUint32(pos+42,true);
+    const name=new TextDecoder().decode(u8.slice(pos+46,pos+46+nameLen));
+    if(method!==0) throw new Error("Unsupported ZIP compression.");
+    const lNameLen=view.getUint16(localOffset+26,true);
+    const lExtraLen=view.getUint16(localOffset+28,true);
+    const dataStart=localOffset+30+lNameLen+lExtraLen;
+    entries.set(name,u8.slice(dataStart,dataStart+size));
+    pos+=46+nameLen+extraLen+commentLen;
+  }
+  return entries;
+}
+async function decryptBackup(buffer) {
+  const u8=new Uint8Array(buffer);
+  const salt=u8.slice(0,16), iv=u8.slice(16,28);
+  const data=u8.slice(28);
+  const password=prompt("Enter the backup password:");
+  if(!password) throw new Error("Password required.");
+  const enc=new TextEncoder();
+  const keyMaterial=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},keyMaterial,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const decrypted=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,data);
+  return decrypted;
+}
 function validProject(project) {
   return project && typeof project==="object" && !Array.isArray(project) && hasOnlyKeys(project,PROJECT_KEYS) && project.version===1 && (project.gameTitle===undefined || typeof project.gameTitle==="string" && project.gameTitle.length<=80) &&
     (project.extras===undefined || validExtras(project.extras)) &&
@@ -1482,9 +1526,17 @@ function zipFiles(files) {
     return new Blob([...local,...directory,end.buffer],{type:"application/zip"});
   })();
 }
+async function deriveKey(password,salt) {
+  const enc=new TextEncoder();
+  const keyMaterial=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},keyMaterial,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
 byId("backup").onclick=async () => {
   try {
-  const project={version:1,deck,gameTitle,extras};
+  const includePhotos=byId("backupIncludePhotos").checked;
+  const backupDeck=includePhotos ? deck : deck.map(group=>({...group,cards:group.cards.map(card=>({...card,photo:""}))}));
+  const backupExtras=includePhotos ? extras : extras.map(extra=>({...extra,photo:extraDefaults[extra.label?extraDefaults.findIndex(e=>e.label===extra.label):-1]?.photo||""}));
+  const project={version:1,deck:backupDeck,gameTitle,extras:backupExtras};
   const files=[{name:"project.json", blob:new Blob([JSON.stringify(project)],{type:"application/json"})}];
   const entries=deck.flatMap(group=>group.cards.map(card=>({group,card})));
   entries.push(...extras.map((extra,index)=> (index<2 || (index>=4 && index<=5)) ? null : ({extra:index>=2 && index<=3 ? extras[2] : extra,extraIndex:index})).filter(Boolean));
@@ -1494,7 +1546,21 @@ byId("backup").onclick=async () => {
     const blob=await sheetJpeg(canvas);
     files.push({name:label+".jpeg", blob});
   }
-  download(await zipFiles(files),"letters-roxie-backup_"+timestamp()+"_"+Math.floor(Math.random()*100000)+".zip");
+  let outBlob=await zipFiles(files);
+  let filename="letters-roxie-backup_"+timestamp()+"_"+Math.floor(Math.random()*100000)+".zip";
+  if(byId("backupEncrypt").checked) {
+    const password=prompt("Enter a password to encrypt the backup:");
+    if(!password){status("Backup cancelled.");return;}
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await deriveKey(password,salt);
+    const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,await outBlob.arrayBuffer());
+    const packed=new Uint8Array(salt.length+iv.length+encrypted.byteLength);
+    packed.set(salt,0);packed.set(iv,salt.length);packed.set(new Uint8Array(encrypted),salt.length+iv.length);
+    outBlob=new Blob([packed],{type:"application/octet-stream"});
+    filename=filename.replace(".zip",".enc");
+  }
+  download(outBlob,filename);
   status("Backup downloaded.");
   } catch(error) { status(error.message || "Backup failed."); }
 };
@@ -1502,7 +1568,18 @@ byId("restore").onchange=async event => {
   const file=event.target.files[0];
   if(!file) return;
   try {
-    const project=JSON.parse(await file.text());
+    let buffer=await file.arrayBuffer();
+    const name=file.name.toLowerCase();
+    if(name.endsWith(".enc")) buffer=await decryptBackup(buffer);
+    let project;
+    if(name.endsWith(".zip") || name.endsWith(".enc")) {
+      const entries=unzipStored(buffer);
+      const entry=entries.get("project.json");
+      if(!entry) throw new Error("Backup has no project.json.");
+      project=JSON.parse(new TextDecoder().decode(entry));
+    } else {
+      project=JSON.parse(new TextDecoder().decode(buffer));
+    }
     if(!validProject(project)) throw new Error("Choose a valid Mayfield Hall backup.");
     const manifest={version:project.version,counts:project.deck.map(group=>group.cards.length)};
     const check=await fetch("/api/project",{
