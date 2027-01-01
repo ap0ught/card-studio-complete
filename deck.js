@@ -980,6 +980,7 @@ function renderEditor() {
     file.onchange = async () => {
       const item = file.files[0];
       if (!item) return;
+      if (item.size > 6 * 1024 * 1024) { status("Portrait image must be 6 MB or smaller."); file.value=""; return; }
       const revision = ++uploadRevision;
       try {
         const bitmap = await createImageBitmap(item);
@@ -1398,11 +1399,16 @@ async function renderGuide() {
   const slit=node("div"); slit.className="slit";
   byId("guideSheet").replaceChildren(...[4,3,2,1,5,6,7,0].map(index=>pages[index]),slit);
 }
+const PROJECT_KEYS=["version","deck","gameTitle","extras","story"];
+const GROUP_KEYS=["value","type","title","research","description","color","frameLayout","descriptionFontSize","frameArtwork","cards","ruleSnippet","referenceDescription","flavorText"];
+const CARD_KEYS=["name","photo","x","y","zoom"];
+const EXTRA_KEYS=["label","heading","footer","photo","color","boxColor","borderColor","holly","titleHeight","footerHeight","titleFontSize","headingFontSize","footerFontSize"];
+function hasOnlyKeys(obj,allowed){return obj && typeof obj==="object" && !Array.isArray(obj) && Object.keys(obj).every(k=>allowed.includes(k)) && !Object.prototype.hasOwnProperty.call(obj,"__proto__");}
 function validProject(project) {
-  return project?.version===1 && (project.gameTitle===undefined || typeof project.gameTitle==="string" && project.gameTitle.length<=80) &&
+  return project && typeof project==="object" && !Array.isArray(project) && hasOnlyKeys(project,PROJECT_KEYS) && project.version===1 && (project.gameTitle===undefined || typeof project.gameTitle==="string" && project.gameTitle.length<=80) &&
     (project.extras===undefined || validExtras(project.extras)) &&
     Array.isArray(project.deck) && project.deck.length===8 &&
-    project.deck.every((group,i) => group?.value===8-i && [group.type,group.title,group.research,group.description].every(v=>typeof v==="string") &&
+    project.deck.every((group,i) => group && typeof group==="object" && hasOnlyKeys(group,GROUP_KEYS) && group.value===8-i && [group.type,group.title,group.research,group.description].every(v=>typeof v==="string") &&
       /^#[0-9a-f]{6}$/i.test(group.color) &&
       (group.frameLayout===undefined || ["auto","type","name"].includes(group.frameLayout)) &&
       (group.descriptionFontSize===undefined || Number.isFinite(group.descriptionFontSize) && group.descriptionFontSize>=12 && group.descriptionFontSize<=48) &&
@@ -1411,14 +1417,14 @@ function validProject(project) {
       (group.referenceDescription===undefined || typeof group.referenceDescription==="string") &&
       (group.flavorText===undefined || typeof group.flavorText==="string") &&
       Array.isArray(group.cards) && group.cards.length===initial[i][4].length &&
-      group.cards.every(card=>typeof card?.name==="string" && typeof card.photo==="string" &&
+      group.cards.every(card=>card && typeof card==="object" && hasOnlyKeys(card,CARD_KEYS) && typeof card.name==="string" && typeof card.photo==="string" &&
         (!card.photo || isDefaultPhoto(card.photo) || /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(card.photo)) &&
         Number.isFinite(card.x) && Number.isFinite(card.y) && card.zoom>=photoZoomRange.min && card.zoom<=photoZoomRange.max)) &&
     (project.story===undefined || project.story===null || Array.isArray(project.story) && project.story.length===8 &&
       project.story.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(text=>typeof text==="string")));
 }
 function validExtras(items) {
-  return Array.isArray(items) && items.length===extraDefaults.length && items.every((extra,index)=>
+  return Array.isArray(items) && items.length===extraDefaults.length && items.every((extra,index)=> extra && typeof extra==="object" && hasOnlyKeys(extra,EXTRA_KEYS) &&
     (extra?.label===extraDefaults[index].label || index===1 && extra?.label==="Free-form card") &&
     (extra.color===undefined || /^#[0-9a-f]{6}$/i.test(extra.color)) &&
     (extra.boxColor===undefined || /^#[0-9a-f]{6}$/i.test(extra.boxColor)) &&
